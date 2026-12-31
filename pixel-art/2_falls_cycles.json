@@ -1,0 +1,72 @@
+{
+ "image": "2_falls_indexed.png",
+ "loop_ms": 3840,
+ "cycles": [
+  {
+   "name": "waterfall",
+   "start": 40,
+   "length": 16,
+   "turns_per_loop": 6
+  },
+  {
+   "name": "pool ripples",
+   "start": 56,
+   "length": 16,
+   "turns_per_loop": 2
+  },
+  {
+   "name": "moon glitter",
+   "start": 72,
+   "length": 16,
+   "turns_per_loop": 2
+  },
+  {
+   "name": "mist",
+   "start": 88,
+   "length": 12,
+   "turns_per_loop": 3
+  },
+  {
+   "name": "aurora low",
+   "start": 100,
+   "length": 20,
+   "turns_per_loop": 1
+  },
+  {
+   "name": "aurora mid",
+   "start": 120,
+   "length": 20,
+   "turns_per_loop": 1
+  },
+  {
+   "name": "aurora high",
+   "start": 140,
+   "length": 20,
+   "turns_per_loop": 1
+  },
+  {
+   "name": "stars",
+   "start": 160,
+   "length": 12,
+   "turns_per_loop": 1
+  },
+  {
+   "name": "fireflies",
+   "start": 172,
+   "length": 24,
+   "turns_per_loop": 1
+  },
+  {
+   "name": "lantern flicker",
+   "start": 196,
+   "length": 6,
+   "turns_per_loop": 6
+  },
+  {
+   "name": "lantern glow",
+   "start": 202,
+   "length": 6,
+   "turns_per_loop": 6
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+# Voxel art
+
+| File | What it is |
+|---|---|
+| `fox.vox` | The fox on its own, resting pose |
+| `campsite.vox` | The whole campfire scene, fox included |
+| `island.vox` | The finished spring island |
+| `dragon.vox` | Ice dragon with its wings spread. Shaped from a 3D model made with Higgsfield |
+| `dragon-flap.vox` | One wing beat of the dragon, 12 frames |
+| `living-island.html` | The live island: drag to turn, pinch to zoom, New island for another one |
+
+The `.vox` files are in MagicaVoxel format. They passed a format check but have not been opened in MagicaVoxel itself.
