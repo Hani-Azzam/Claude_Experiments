@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living Island</title><meta name="claude:search" content="A live 3D voxel floating island that builds itself, lives through one day and swirls back into a seed. Drag to turn it, pinch to zoom, press New island for a different one. Bright blocky art in the style of voxel games.">
+<style>
+html,body{margin:0;height:100%;background:#cfe3f0}
+#isle{position:relative;width:100%;height:100vh;height:100svh;min-height:320px;overflow:hidden;background:#cfe3f0;font:600 14px/1.2 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;color:#2c3550;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#isle canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline:none;opacity:0;transition:opacity .35s;touch-action:pan-y}
+#isle canvas:active{cursor:grabbing}#isle canvas:focus-visible{box-shadow:inset 0 0 0 3px #fff9}
+#isle.live canvas{opacity:1}#isle .still{--h:min(50vw,50vh);position:absolute;inset:0;background:linear-gradient(#868bc7 calc(50% - var(--h)),#a39bbe calc(50% - var(--h)*.5),#cdb1b0 50%,#f0c3a5 calc(50% + var(--h)*.5),#ffcba0 calc(50% + var(--h)))}#isle .poster{position:absolute;inset:0;margin:auto;width:calc(var(--h)*2);height:calc(var(--h)*2);-webkit-mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000),linear-gradient(#0000,#000 14% 86%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 5% 95%,#0000),linear-gradient(#0000,#000 14% 86%,#0000);mask-composite:intersect}#isle.live .still{visibility:hidden;transition:visibility 0s .45s}
+#isle .bar{position:absolute;left:0;right:0;bottom:0;padding:0 14px max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+#isle .tag{padding:7px 12px;min-height:30px;box-sizing:content-box;display:flex;flex-direction:column;justify-content:center;background:#fffc;border-radius:4px}
+#isle .no{font-weight:500;font-size:12px;color:#5a6480;margin-top:2px;font-variant-numeric:tabular-nums}
+#isle button{pointer-events:auto;appearance:none;border:0;margin:0;min-height:44px;min-width:44px;padding:0 16px 0 13px;display:flex;align-items:center;gap:9px;font:inherit;color:#fff;background:#2c3550;border-radius:4px;cursor:pointer;box-shadow:0 3px 0 #1a2138;touch-action:manipulation}
+#isle button svg{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}#isle button.busy{background:#5a6486;box-shadow:0 3px 0 #3c4565}#isle button.busy svg{animation:grow .8s steps(4) infinite}@keyframes grow{50%{transform:translateY(-3px)}}
+#isle button:active{transform:translateY(2px);box-shadow:0 1px 0 #1a2138}#isle button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#isle.still .bar,#isle:not(.live) .bar{visibility:hidden}
+</style></head>
+<body><div id="isle"><div class="still"><img class="poster" alt="A floating voxel island with a waterfall, trees and a small building" src="__POSTER__"></div><canvas tabindex="0" role="img" aria-label="A voxel island that builds itself. Drag to turn it."></canvas>
+<div class="bar"><div class="tag"><span class="name"></span><span class="no"></span></div>
+<button type="button"><svg width="16" height="16" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 3h2v5H3zM1 1h2v2H1zM0 0h2v1H0zM5 2h2v1H5zM6 1h2v1H6zM5 0h3v1H5z"/></svg>New island</button></div></div>
+<script>__SCRIPT__</script></body></html>

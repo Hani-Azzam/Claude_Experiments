@@ -1,0 +1,12 @@
+# rebuilt from the code
+node_modules/
+__pycache__/
+work/
+frames/
+*.mp4
+*.wav
+*.gif
+poster.png
+*/index.html
+film.html
+*/*.vox

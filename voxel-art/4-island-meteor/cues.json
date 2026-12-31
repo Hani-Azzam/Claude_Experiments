@@ -1,0 +1,17 @@
+{
+  "duration": 60.0, "fps": 30, "size": [1080, 1920],
+  "acts": [
+    {"id": "calm",      "from": 0.0,  "to": 8.0,  "what": "The finished island (seed 207) on a golden afternoon. Sheep graze, mill turns, waterfall runs, gulls circle."},
+    {"id": "omen",      "from": 8.0,  "to": 15.0, "what": "8.0 a glint in the sky. 9.0 the birds go quiet and the gulls flee. 10.5 the sheep look up. The glint grows, light turns warm red, the ground trembles from 12.5."},
+    {"id": "fall",      "from": 15.0, "to": 19.0, "what": "The meteor tears through the clouds at 15.6 and dives. Time slows from 18.0; hangs just above the mill 18.6 to 19.0."},
+    {"id": "impact",    "from": 19.0, "to": 28.0, "what": "19.00 contact and flash. 19.12 to 19.35 near silence and near freeze. 19.35 the main blast. Slow motion 20.6 to 23.6. 24.0 speed returns with a second blast from the core."},
+    {"id": "aftermath", "from": 28.0, "to": 38.0, "what": "Quiet. The cubes and chunks of the island drift in a wide slow cloud of dust and embers. The meteor's core glows faintly in the middle, heartbeat pulses at 33.0, 35.0, 36.6."},
+    {"id": "reform",    "from": 38.0, "to": 50.0, "what": "The core pulls. Debris streams back and chunks crash together one after another at the hit times, faster and faster, into a hot rough lump with molten seams."},
+    {"id": "rebirth",   "from": 50.0, "to": 60.0, "what": "50.0 the last huge slam. It cools, 51.5 grass runs over it, 52.5 water breaks out and falls, 53.5 trees and a new building pop up, the crystal core stays as a landmark. 55.0 sunrise. 57.0 a sheep hops out. Hold the new island to 60.0."}
+  ],
+  "hits": [
+    {"t": 39.5, "power": 0.35}, {"t": 41.0, "power": 0.45}, {"t": 42.3, "power": 0.5}, {"t": 43.4, "power": 0.6}, {"t": 44.4, "power": 0.6},
+    {"t": 45.3, "power": 0.7}, {"t": 46.1, "power": 0.7}, {"t": 46.8, "power": 0.75}, {"t": 47.4, "power": 0.8}, {"t": 47.9, "power": 0.8},
+    {"t": 48.3, "power": 0.85}, {"t": 48.6, "power": 0.9}, {"t": 50.0, "power": 1.0}
+  ]
+}

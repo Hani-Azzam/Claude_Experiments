@@ -1,0 +1,3 @@
+{ "name": "living-island", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test.mjs", "vox": "node vox.mjs", "capture": "node capture.mjs" },
+  "devDependencies": { "esbuild": "^0.24.0" } }

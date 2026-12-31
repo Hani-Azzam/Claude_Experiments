@@ -1,0 +1,7 @@
+// The still image: ../poster.png and the small one that build.mjs embeds. node poster.mjs [seed] [second], then build again.
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { execFileSync } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright'), here = path.dirname(fileURLToPath(import.meta.url)), [seed = '207', t = '10.5'] = process.argv.slice(2);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1080, height: 1080 } }); await p.goto('file://' + path.join(here, '../index.html') + '?capture');
+const u = await p.evaluate(([s, t]) => { window.renderAt(t, s, { width: 1080, height: 1080, dpr: 2 }); return document.querySelector('canvas').toDataURL('image/png'); }, [+seed, +t]); await b.close();
+const big = path.join(here, 'poster-2x.png'), out = path.join(here, '../poster.png'); fs.writeFileSync(big, Buffer.from(u.split(',')[1], 'base64'));
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', big, '-vf', 'scale=1080:1080:flags=lanczos', out]); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', big, '-vf', 'scale=720:720:flags=lanczos', '-q:v', '4', path.join(here, 'poster-inline.jpg')]); fs.unlinkSync(big);

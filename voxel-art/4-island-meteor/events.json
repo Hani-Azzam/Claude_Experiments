@@ -1,0 +1,87 @@
+{
+  "note": "Times in seconds. pan runs from -1 (left) to 1 (right). Everything in cues.json applies as well. Written by src/events.mjs, measured from the film.",
+  "meteor": {"path": [{"t": 15, "pan": -0.98, "distance": 465.55, "speed": 1},{"t": 15.2, "pan": -0.62, "distance": 414.88, "speed": 1},{"t": 15.4, "pan": -0.34, "distance": 346.11, "speed": 1},{"t": 15.6, "pan": -0.22, "distance": 314.68, "speed": 1},{"t": 15.8, "pan": -0.21, "distance": 314.9, "speed": 1},{"t": 16, "pan": -0.24, "distance": 317.61, "speed": 1},{"t": 16.2, "pan": -0.29, "distance": 320.84, "speed": 1},{"t": 16.4, "pan": -0.32, "distance": 323.91, "speed": 1},{"t": 16.6, "pan": -0.35, "distance": 326.12, "speed": 1},{"t": 16.8, "pan": -0.34, "distance": 326.53, "speed": 1},{"t": 17, "pan": -0.33, "distance": 323.09, "speed": 1},{"t": 17.2, "pan": -0.3, "distance": 314.32, "speed": 1},{"t": 17.4, "pan": -0.28, "distance": 301.35, "speed": 1},{"t": 17.6, "pan": -0.24, "distance": 285.44, "speed": 1},{"t": 17.8, "pan": -0.19, "distance": 267.89, "speed": 1},{"t": 18, "pan": -0.13, "distance": 250.37, "speed": 0.93},{"t": 18.2, "pan": -0.1, "distance": 221.63, "speed": 0.56},{"t": 18.4, "pan": -0.1, "distance": 182.86, "speed": 0.19},{"t": 18.6, "pan": -0.12, "distance": 150.77, "speed": 0.12},{"t": 18.8, "pan": -0.1, "distance": 135.75, "speed": 0.11},{"t": 19, "pan": -0.07, "distance": 129.79, "speed": 0.8}], "clouds": 15.6, "contact": {"t": 19, "pan": 0.07}},
+  "gulls": [
+    {"t": 9, "what": "gulls take flight", "until": 12, "pan": -0.6},
+    {"t": 57.4, "what": "gulls are back", "pan": -0.4}
+  ],
+  "bubbles": [
+    {"t": 17.35, "what": "a bubble closes around a sheep", "sheep": 0, "pan": -0.14},
+    {"t": 17.61, "what": "a bubble closes around a sheep", "sheep": 1, "pan": -0.03},
+    {"t": 17.87, "what": "a bubble closes around a sheep", "sheep": 2, "pan": 0.1}
+  ],
+  "sheep": [
+    {"t": 13.05, "what": "nervous hop", "sheep": 0, "pan": -0.28},
+    {"t": 13.4, "what": "nervous hop", "sheep": 1, "pan": -0.04},
+    {"t": 13.85, "what": "nervous hop", "sheep": 2, "pan": 0.11},
+    {"t": 14.4, "what": "nervous hop", "sheep": 0, "pan": -0.23},
+    {"t": 14.6, "what": "nervous hop", "sheep": 1, "pan": 0.14},
+    {"t": 57, "what": "bubble pops", "sheep": 0, "pan": 0.39},
+    {"t": 57.38, "what": "lands", "sheep": 0, "pan": 0.39},
+    {"t": 57.5, "what": "bubble pops", "sheep": 1, "pan": 0.7},
+    {"t": 57.88, "what": "lands after a hop", "sheep": 0, "pan": 0.4},
+    {"t": 57.88, "what": "lands", "sheep": 1, "pan": 0.71},
+    {"t": 58, "what": "bubble pops", "sheep": 2, "pan": 0.55},
+    {"t": 58.23, "what": "lands after a small hop", "sheep": 0, "pan": 0.4},
+    {"t": 58.38, "what": "lands after a hop", "sheep": 1, "pan": 0.72},
+    {"t": 58.38, "what": "lands", "sheep": 2, "pan": 0.56},
+    {"t": 58.73, "what": "lands after a small hop", "sheep": 1, "pan": 0.73},
+    {"t": 58.88, "what": "lands after a hop", "sheep": 2, "pan": 0.57},
+    {"t": 59.23, "what": "lands after a small hop", "sheep": 2, "pan": 0.57}
+  ],
+  "closePasses": [
+    {"t": 21.22, "what": "rock", "from": 20.82, "to": 21.18, "panFrom": -1, "panTo": 1, "distance": 20.34, "size": 98, "strength": 0.6, "pan": 1},
+    {"t": 21.48, "what": "tree", "from": 20.62, "to": 21.35, "panFrom": -1, "panTo": 1, "distance": 26.78, "size": 487, "strength": 0.51, "pan": 1},
+    {"t": 22.05, "what": "rock", "from": 21.42, "to": 22.02, "panFrom": -1, "panTo": 1, "distance": 33.28, "size": 77, "strength": 0.34, "pan": 1},
+    {"t": 22.08, "what": "rock", "from": 21.42, "to": 22.05, "panFrom": -1, "panTo": 1, "distance": 35.22, "size": 183, "strength": 0.37, "pan": 1},
+    {"t": 22.22, "what": "sheep in a bubble", "from": 21.42, "to": 22.12, "panFrom": -1, "panTo": 1, "distance": 33.08, "size": 60, "strength": 0.33, "pan": 1},
+    {"t": 22.55, "what": "cap", "from": 22.28, "to": 22.52, "panFrom": -1, "panTo": 0.91, "distance": 17.32, "size": 80, "strength": 0.66, "pan": 1},
+    {"t": 22.98, "what": "sails", "from": 21.78, "to": 22.95, "panFrom": -1, "panTo": 1, "distance": 43.74, "size": 80, "strength": 0.34, "pan": 1}
+  ],
+  "bursts": [
+    {"t": 19, "what": "meteor bites into the mill", "strength": 0.5, "pan": 0.07},
+    {"t": 19.05, "what": "cracks of light run through the island", "until": 19.35, "strength": 0.4},
+    {"t": 19.35, "what": "main blast: slabs, trees and mill break loose", "strength": 1, "pan": -0.13},
+    {"t": 19.53, "what": "shock ring passes the camera", "strength": 0.8},
+    {"t": 23.45, "until": 24, "what": "fire is sucked back into the core", "strength": 0.5},
+    {"t": 24, "what": "second blast, big pieces break again, fire is blown out", "strength": 0.85, "pan": 0}
+  ],
+  "water": [
+    {"t": 19.12, "what": "old waterfall stops, water starts to turn to steam"},
+    {"t": 52.5, "what": "water wells up on the new island"},
+    {"t": 53.66, "what": "the new waterfall goes over the edge", "pan": -0.24}
+  ],
+  "pull": [
+    {"t": 33, "what": "heartbeat: a wave of cubes jumps from the old pieces to the new ones", "until": 35.4},
+    {"t": 35, "what": "heartbeat: a wave of cubes jumps from the old pieces to the new ones", "until": 37.4},
+    {"t": 36.6, "what": "heartbeat: a wave of cubes jumps from the old pieces to the new ones", "until": 39}
+  ],
+  "hits": [
+    {"t": 39.5, "power": 0.35, "pan": 0.03, "cubes": 1534, "flight": 2.2},
+    {"t": 41, "power": 0.45, "pan": 0.01, "cubes": 4077, "flight": 2.11},
+    {"t": 42.3, "power": 0.5, "pan": -0.23, "cubes": 1973, "flight": 2.03},
+    {"t": 43.4, "power": 0.6, "pan": 0.06, "cubes": 1858, "flight": 1.94},
+    {"t": 44.4, "power": 0.6, "pan": -0.16, "cubes": 1794, "flight": 1.85},
+    {"t": 45.3, "power": 0.7, "pan": 0.22, "cubes": 1604, "flight": 1.77},
+    {"t": 46.1, "power": 0.7, "pan": -0.05, "cubes": 2694, "flight": 1.68},
+    {"t": 46.8, "power": 0.75, "pan": -0.28, "cubes": 1070, "flight": 1.6},
+    {"t": 47.4, "power": 0.8, "pan": 0, "cubes": 763, "flight": 1.51},
+    {"t": 47.9, "power": 0.8, "pan": -0.17, "cubes": 2329, "flight": 1.42},
+    {"t": 48.3, "power": 0.85, "pan": -0.47, "cubes": 1367, "flight": 1.34},
+    {"t": 48.6, "power": 0.9, "pan": -0.14, "cubes": 2756, "flight": 1.25},
+    {"t": 50, "power": 1, "pan": 0.03, "cubes": 1838, "flight": 2.1}
+  ],
+  "inhale": {"from": 48.65, "to": 49.72, "what": "the mass opens like a breath, light in the gaps, then snaps shut at the last hit"},
+  "rebirth": [
+    {"t": 50.35, "until": 52.4, "what": "crystal rises out of the summit", "pan": 0.06},
+    {"t": 51.5, "until": 52.5, "what": "grass runs over the ground"},
+    {"t": 54.23, "what": "tree complete", "cubes": 256, "pan": 0.03},
+    {"t": 54.43, "what": "tree complete", "cubes": 263, "pan": 0.48},
+    {"t": 54.67, "what": "tree complete", "cubes": 341, "pan": -0.48},
+    {"t": 54.88, "what": "tree complete", "cubes": 335, "pan": -0.32},
+    {"t": 55.05, "what": "tree complete", "cubes": 315, "pan": 0.01},
+    {"t": 55.28, "what": "tree complete", "cubes": 303, "pan": 0.53},
+    {"t": 55.56, "what": "tree complete", "cubes": 302, "pan": 0.34},
+    {"t": 55.03, "until": 55.87, "what": "the cottage builds itself", "pan": -0.3}
+  ]
+}
