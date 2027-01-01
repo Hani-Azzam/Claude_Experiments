@@ -1,0 +1,352 @@
+{
+ "size": [
+  96,
+  64
+ ],
+ "anchor": [
+  48,
+  60
+ ],
+ "transparent": 255,
+ "palette": [
+  "#130c1c",
+  "#57222c",
+  "#974c3c",
+  "#cd8258",
+  "#f2b685",
+  "#ffdcae",
+  "#fff3d6",
+  "#4a2418",
+  "#86481f",
+  "#c47f2e",
+  "#f0bd58",
+  "#1f5a34",
+  "#4fa043",
+  "#b9dd63",
+  "#4c5688",
+  "#8f9cc6",
+  "#cfd8ea",
+  "#ffffff",
+  "#16245e",
+  "#2747a8",
+  "#4f86e6",
+  "#7a4a1c",
+  "#d49a36",
+  "#ffe28c",
+  "#42201c",
+  "#7a4128",
+  "#b06c3c",
+  "#2c3a66",
+  "#6a84b4",
+  "#b4cde6",
+  "#f4fcff",
+  "#ffffff",
+  "#1c1230",
+  "#a33c3c",
+  "#ffffff",
+  "#c4e6ff",
+  "#5f8ff2",
+  "#28409f"
+ ],
+ "ramps": {
+  "skin": 1,
+  "hair": 7,
+  "leaf": 11,
+  "wht": 14,
+  "blu": 18,
+  "gold": 21,
+  "lea": 24,
+  "stl": 27,
+  "eye": 31,
+  "mouth": 33,
+  "sw": 34
+ },
+ "moves": {
+  "idle": [
+   {
+    "ms": 260,
+    "hand": [
+     37.9,
+     47.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     37.9,
+     47.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 260,
+    "hand": [
+     37.9,
+     48.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     37.9,
+     48.4
+    ],
+    "swoosh": false
+   }
+  ],
+  "run": [
+   {
+    "ms": 70,
+    "hand": [
+     38.3,
+     43.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     38.8,
+     42.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     38.8,
+     43.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     38.3,
+     44.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     43.7
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.0,
+     43.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.0,
+     44.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     44.7
+    ],
+    "swoosh": false
+   }
+  ],
+  "swing": [
+   {
+    "ms": 70,
+    "hand": [
+     31.9,
+     45.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 120,
+    "hand": [
+     28.4,
+     47.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 40,
+    "hand": [
+     55.4,
+     48.8
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 60,
+    "hand": [
+     62.9,
+     35.4
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 70,
+    "hand": [
+     57.9,
+     31.2
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 150,
+    "hand": [
+     49.4,
+     30.3
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 80,
+    "hand": [
+     36.4,
+     41.9
+    ],
+    "swoosh": false
+   }
+  ],
+  "throw": [
+   {
+    "ms": 80,
+    "hand": [
+     29.4,
+     36.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 150,
+    "hand": [
+     27.4,
+     32.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 60,
+    "hand": [
+     68.4,
+     38.4
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 130,
+    "hand": [
+     68.4,
+     46.3
+    ],
+    "swoosh": false
+   }
+  ],
+  "wait": [
+   {
+    "ms": 200,
+    "hand": [
+     40.4,
+     45.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 260,
+    "hand": [
+     40.4,
+     45.9
+    ],
+    "swoosh": false
+   }
+  ],
+  "catch": [
+   {
+    "ms": 120,
+    "hand": [
+     29.9,
+     35.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     33.4,
+     33.9
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 330,
+    "hand": [
+     39.4,
+     30.4
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 120,
+    "hand": [
+     34.4,
+     42.9
+    ],
+    "swoosh": false
+   }
+  ],
+  "jump": [
+   {
+    "ms": 90,
+    "hand": [
+     35.4,
+     39.9
+    ],
+    "swoosh": false
+   }
+  ],
+  "fall": [
+   {
+    "ms": 90,
+    "hand": [
+     34.4,
+     29.9
+    ],
+    "swoosh": false
+   }
+  ],
+  "land": [
+   {
+    "ms": 100,
+    "hand": [
+     35.4,
+     46.9
+    ],
+    "swoosh": false
+   }
+  ]
+ },
+ "blade": {
+  "size": [
+   64,
+   64
+  ],
+  "centre": [
+   32,
+   32
+  ],
+  "ms": 60,
+  "frames": 8
+ }
+}

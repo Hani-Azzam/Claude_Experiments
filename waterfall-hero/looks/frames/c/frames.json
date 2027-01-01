@@ -1,0 +1,348 @@
+{
+ "size": [
+  96,
+  64
+ ],
+ "anchor": [
+  48,
+  60
+ ],
+ "transparent": 255,
+ "palette": [
+  "#150c1a",
+  "#4e1f2c",
+  "#8d443f",
+  "#c4745a",
+  "#e8a37e",
+  "#f9cfa6",
+  "#ffead2",
+  "#5a5f80",
+  "#9aa3bd",
+  "#dfe3ea",
+  "#ffffff",
+  "#3a0c20",
+  "#6e1428",
+  "#a8222e",
+  "#d8453e",
+  "#5a3018",
+  "#a86a28",
+  "#e6b04c",
+  "#ffe89c",
+  "#1d2440",
+  "#3e4c70",
+  "#6d80a0",
+  "#a8bccb",
+  "#eef6f4",
+  "#2c1720",
+  "#53302c",
+  "#7d4c38",
+  "#1c1230",
+  "#d9685a",
+  "#ffdccb",
+  "#a84f4a",
+  "#fff6ea",
+  "#ffb47e",
+  "#dd4338",
+  "#741730"
+ ],
+ "ramps": {
+  "skin": 1,
+  "wht": 7,
+  "crm": 11,
+  "brz": 15,
+  "iron": 19,
+  "lea": 24,
+  "eye": 27,
+  "rud": 28,
+  "scar": 29,
+  "sw": 31
+ },
+ "moves": {
+  "idle": [
+   {
+    "ms": 260,
+    "hand": [
+     43.2,
+     41.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     43.2,
+     41.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 260,
+    "hand": [
+     43.2,
+     42.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     43.2,
+     42.0
+    ],
+    "swoosh": false
+   }
+  ],
+  "run": [
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     39.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     39.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     40.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     40.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     39.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     39.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     40.5
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     46.2,
+     40.5
+    ],
+    "swoosh": false
+   }
+  ],
+  "swing": [
+   {
+    "ms": 80,
+    "hand": [
+     37.6,
+     33.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 130,
+    "hand": [
+     27.4,
+     27.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 40,
+    "hand": [
+     54.2,
+     29.8
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 60,
+    "hand": [
+     62.6,
+     46.4
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 80,
+    "hand": [
+     61.0,
+     48.2
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 140,
+    "hand": [
+     61.0,
+     48.2
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 90,
+    "hand": [
+     45.4,
+     35.3
+    ],
+    "swoosh": false
+   }
+  ],
+  "throw": [
+   {
+    "ms": 90,
+    "hand": [
+     30.4,
+     40.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 150,
+    "hand": [
+     30.4,
+     46.4
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 60,
+    "hand": [
+     66.8,
+     40.4
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 130,
+    "hand": [
+     64.6,
+     36.1
+    ],
+    "swoosh": false
+   }
+  ],
+  "wait": [
+   {
+    "ms": 320,
+    "hand": [
+     42.2,
+     46.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 320,
+    "hand": [
+     43.7,
+     44.0
+    ],
+    "swoosh": false
+   }
+  ],
+  "catch": [
+   {
+    "ms": 120,
+    "hand": [
+     28.0,
+     31.0
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 80,
+    "hand": [
+     30.6,
+     30.0
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 200,
+    "hand": [
+     37.2,
+     31.0
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 200,
+    "hand": [
+     43.2,
+     40.0
+    ],
+    "swoosh": false
+   }
+  ],
+  "jump": [
+   {
+    "ms": 90,
+    "hand": [
+     45.2,
+     37.5
+    ],
+    "swoosh": false
+   }
+  ],
+  "fall": [
+   {
+    "ms": 90,
+    "hand": [
+     42.2,
+     35.0
+    ],
+    "swoosh": false
+   }
+  ],
+  "land": [
+   {
+    "ms": 120,
+    "hand": [
+     44.2,
+     47.0
+    ],
+    "swoosh": false
+   }
+  ]
+ },
+ "blade": {
+  "size": [
+   64,
+   64
+  ],
+  "centre": [
+   32,
+   32
+  ],
+  "ms": 60,
+  "frames": 8
+ }
+}

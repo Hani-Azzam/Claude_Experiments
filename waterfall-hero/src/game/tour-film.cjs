@@ -1,0 +1,14 @@
+/* node tour-film.cjs out.mp4 [vw vh scale]   the demonstration run of the Proving Ground as a film: pictures from the game's code in node, 60 a second,
+   sound from the page's own synth, rendered offline from the same run. CRF=24 sets the size, KEEP_SOUND=1 reuses the sound */
+const { load } = require('./world-game.cjs'), { spawn } = require('child_process'), fs = require('fs'), path = require('path'), [out, vw = 320, vh = 180, k = 4] = process.argv.slice(2), LEAD = 2.4, TAIL = 5, F = 60;
+(async () => {
+  const tmp = path.join(__dirname, '../../work/world/'), pcm = tmp + 'tour.pcm', { chromium } = require('playwright'); fs.mkdirSync(tmp, { recursive: true });
+  if (!fs.existsSync(pcm) || !process.env.KEEP_SOUND) { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: vw * k, height: vh * k } }); p.on('pageerror', e => { throw e; }); await p.goto('file://' + path.join(__dirname, '../../playground.html')); const same = await p.evaluate(() => [game.layout.vw, game.layout.vh]); if (same[0] !== +vw || same[1] !== +vh) console.log('note: the page shows', same.join(' x '), 'so its run may differ from the pictures'); fs.writeFileSync(pcm, Buffer.from(await p.evaluate(a => game.renderAudio(a[0], a[1]), [LEAD, TAIL]), 'base64')); await b.close(); }
+  const g = load(+vw, +vh), { sim, view } = g, V = view.V, W = vw * k, H = vh * k; V.noHints = true; V.touch = false; const t = g.M.makeTour(sim);
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${vw}x${vh}`, '-r', F, '-i', '-', '-f', 's16le', '-ar', 44100, '-ac', 2, '-i', pcm, '-vf', `scale=${W}:${H}:flags=neighbor`, '-c:v', 'libx264', '-threads', 2, '-preset', 'slow', '-crf', process.env.CRF || 24, '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+  let n = 0, left = TAIL * 120, i = 0; const marks = []; let was = '';
+  const shoot = async () => { if (i++ & 1) { n++; if (!ff.stdin.write(g.shot(null, 1))) await new Promise(r => ff.stdin.once('drain', r)); } };
+  for (let q = 0; q < LEAD * 120; q++) { view.advance(() => 0); await shoot(); } view.reset(); view.start();
+  while (left > 0) { view.advance(() => t.next()); if (t.station !== was) { was = t.station; marks.push(`${(n / F).toFixed(1)} ${was}`); } if (t.done) { left--; if (left === TAIL * 120 - 120) { const { safeX, safeY } = sim.world.T, f = sim.S.face; sim.reset(); sim.world.T.safeX = safeX; sim.world.T.safeY = safeY; sim.world.putBack(); sim.S.face = f; view.rebuilt(); } } await shoot(); }
+  ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log(out, (n / F).toFixed(1), 's,', (fs.statSync(out).size / 1e6).toFixed(1), 'MB, sound', (fs.statSync(pcm).size / 176400).toFixed(1), 's |', marks.join(', '), '| missed:', t.missed.join('; ') || 'nothing');
+})();

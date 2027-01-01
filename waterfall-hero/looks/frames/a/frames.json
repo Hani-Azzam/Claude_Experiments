@@ -1,0 +1,349 @@
+{
+ "size": [
+  96,
+  64
+ ],
+ "anchor": [
+  48,
+  60
+ ],
+ "transparent": 255,
+ "palette": [
+  "#150b16",
+  "#4a1b22",
+  "#86392f",
+  "#bd6239",
+  "#e8955a",
+  "#ffc98a",
+  "#ffe9bd",
+  "#1d1018",
+  "#3a2024",
+  "#63382c",
+  "#96593a",
+  "#553522",
+  "#98683a",
+  "#c99b55",
+  "#ecc988",
+  "#fff0c0",
+  "#3f1d18",
+  "#74351c",
+  "#ab5a22",
+  "#dd8f35",
+  "#5a0f24",
+  "#a01c2e",
+  "#dd3a38",
+  "#ff7a5c",
+  "#5c3016",
+  "#a86a24",
+  "#e2ac45",
+  "#ffe28a",
+  "#fffbe0",
+  "#fff6e6",
+  "#1a0e16",
+  "#8a2f35",
+  "#fff2e0",
+  "#fffbe0",
+  "#ffd95e",
+  "#ee7d2c",
+  "#9c331f"
+ ],
+ "ramps": {
+  "skin": 1,
+  "hair": 7,
+  "pelt": 11,
+  "mane": 16,
+  "red": 20,
+  "brz": 24,
+  "eye": 29,
+  "mouth": 31,
+  "sw": 33
+ },
+ "moves": {
+  "idle": [
+   {
+    "ms": 260,
+    "hand": [
+     34.3,
+     47.3
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     34.3,
+     47.3
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 260,
+    "hand": [
+     34.3,
+     48.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     34.3,
+     48.8
+    ],
+    "swoosh": false
+   }
+  ],
+  "run": [
+   {
+    "ms": 70,
+    "hand": [
+     37.9,
+     45.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     38.2,
+     44.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     38.2,
+     45.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.9,
+     46.9
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     46.2
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     45.1
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     46.1
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     37.5,
+     47.2
+    ],
+    "swoosh": false
+   }
+  ],
+  "swing": [
+   {
+    "ms": 70,
+    "hand": [
+     26.8,
+     41.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 120,
+    "hand": [
+     26.2,
+     32.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 40,
+    "hand": [
+     56.4,
+     32.7
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 60,
+    "hand": [
+     67.7,
+     46.9
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 70,
+    "hand": [
+     66.7,
+     49.5
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 110,
+    "hand": [
+     63.0,
+     49.2
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 90,
+    "hand": [
+     36.4,
+     48.0
+    ],
+    "swoosh": false
+   }
+  ],
+  "throw": [
+   {
+    "ms": 80,
+    "hand": [
+     24.8,
+     40.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 150,
+    "hand": [
+     27.2,
+     31.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 60,
+    "hand": [
+     70.0,
+     40.9
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 130,
+    "hand": [
+     68.4,
+     49.2
+    ],
+    "swoosh": false
+   }
+  ],
+  "wait": [
+   {
+    "ms": 200,
+    "hand": [
+     37.2,
+     46.3
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 200,
+    "hand": [
+     37.2,
+     46.8
+    ],
+    "swoosh": false
+   }
+  ],
+  "catch": [
+   {
+    "ms": 120,
+    "hand": [
+     25.4,
+     34.8
+    ],
+    "swoosh": false
+   },
+   {
+    "ms": 70,
+    "hand": [
+     34.6,
+     32.8
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 330,
+    "hand": [
+     42.8,
+     29.8
+    ],
+    "swoosh": true
+   },
+   {
+    "ms": 120,
+    "hand": [
+     34.8,
+     44.8
+    ],
+    "swoosh": false
+   }
+  ],
+  "jump": [
+   {
+    "ms": 90,
+    "hand": [
+     33.6,
+     39.8
+    ],
+    "swoosh": false
+   }
+  ],
+  "fall": [
+   {
+    "ms": 90,
+    "hand": [
+     33.8,
+     26.8
+    ],
+    "swoosh": false
+   }
+  ],
+  "land": [
+   {
+    "ms": 100,
+    "hand": [
+     35.8,
+     49.8
+    ],
+    "swoosh": false
+   }
+  ]
+ },
+ "blade": {
+  "size": [
+   64,
+   64
+  ],
+  "centre": [
+   32,
+   32
+  ],
+  "ms": 60,
+  "frames": 8
+ }
+}
