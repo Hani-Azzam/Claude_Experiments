@@ -112,6 +112,24 @@ def front(L):
      (55,D(L[1],ch=(-.5,0),tw=-.4,N=(-3,-2.5),nb=1,sw=180-S2,sl='b',F=(4,7),fb=1,fl='b',face='grin')),
      (70,D(L[2],ch=(.5,-.6),tw=-.1,N=(-4.6,2.4),nb=1,sw=126.87,sl='b',F=(.2,8.7),fb=-1,fl='f',hair='b',face='grin'))]
 MOVES['catch_front']=front([dict(hip=(-2,.8),n=(-6,0,0),f=(5,0,0)),dict(hip=(-3,1.2),n=(-7,0,0),f=(5,0,-1)),G[2]]); MOVES['catch_front_air']=front([air,air,air])
+# ---- the ground slam: a small rise while the sword turns over, a blink at the top, straight down, one knee and the blade deep in the ground -----
+# _e: with fists and knees; carry_slam_*: with what he carries (hold as in HOLD of grab.js)
+sa=dict(air=1,fb=1,by='n'); tuck=dict(hip=(-.5,-2),n=(-7,7,1),f=(4,9,0))
+MOVES['slam_up']=[(40,D(sa,hip=(0,-1),ch=(1,-.3),tw=.2,N=(3.5,-9),nb=-1,sw=90-S2,sl='b',nl='b',F=(-4,-8),fl='b',n=(-6,4,1),f=(4,7,0),face='grit',hair='b',skirt=.3)),
+ (35,D(sa,tuck,ch=(1.5,-.6),tw=.8,N=(9.5,-4.6),nb=-1,sw=S1,sl='o',nl='b',F=(.8,-7),fl='b',hd=(-2,-1),face='shout',skirt=.6)),
+ (35,D(sa,tuck,ch=(1.8,-.8),tw=.95,N=(9.4,-5),nb=-1,sw=-S4,sl='o',nl='b',F=(2,-7.6),fl='b',hd=(-2.6,-1),face='shout',skirt=.7,hair='b'))]
+top=D(sa,hip=(-1,-2.4),ch=(2.4,-1.2),tw=1,N=(9.2,-6.4),nb=-1,sw=-90,sl='o',nl='b',F=(1.6,-9),fl='b',n=(-10,8,1),f=(-1,10,1),hd=(-3,-1),face='shout',skirt=.4)
+MOVES['slam_top']=[(35,D(top,shine=8)),(35,D(top,shine=17,hair='b',N=(8.8,-7.4),F=(1.4,-9.8)))]
+dv=D(sa,hip=(-1,-3),ch=(1.6,.4),tw=1,N=(9.4,4.6),nb=1,sw=-90,sl='f',F=(3.4,1.4),fl='b',n=(-7.5,8,1),f=(1,10.5,0),hd=(-1,1),face='grit',hem=3.2,skirt=-.1,hair='up')
+MOVES['slam_dive']=[(40,dv),(40,D(dv,hair='up2',hem=2.4,n=(-7,9,1),face='shout'))]
+sk=dict(hip=(-3,7),ch=(5,2.4),tw=.9,N=(10,3.4),nb=1,sw=-90,sl='f',F=(4.4,.4),fb=1,fl='b',n=(-12.5,0,1),f=(4,0,0),kn=-1,hd=(-1.4,1.4),hem=.7,skirt=.2,face='grit')
+MOVES['slam_hit']=[(50,D(sk,hair='up')),(90,D(sk,hip=(-3,6.5),ch=(4.8,2.2))),(110,D(sk,hip=(-2.8,6),ch=(4.4,1.8),N=(10,2.8),F=(4.4,-.2),hair='b')),(60,D(sk,hip=(-2.4,5.2),ch=(3.8,1.2),N=(10.2,2),F=(4.6,-1),face='shout'))]
+MOVES['slam_out']=[(60,D(sk,hip=(-1,2.6),ch=(2.2,.4),tw=.9,N=(10,1),F=(4.4,-2),n=(-8,0,0),f=(6.5,0,0),hd=(-1.4,0),hem=0,face='grin',hair='b')),(50,MOVES['ready'][0][1])]
+fist=dict(sw=None); MOVES['slam_up_e']=[(ms,D(p,fist,N=n_,F=f_,tw=.2,hd=(0,-1))) for (ms,p),n_,f_ in zip(MOVES['slam_up'],((-4,-8),(-2,-10),(0,-10.4)),((3,-8),(2,-10),(1,-10.6)))]
+MOVES['slam_top_e']=[(ms,D(p,fist,ch=(0,-1),tw=.3,N=(1,-10.6),F=(1,-10.6),shine=-9,hd=(0,0))) for ms,p in MOVES['slam_top']]
+MOVES['slam_dive_e']=[(ms,D(p,fist,N=(2,9.4),nb=-1,F=(2.5,9.6),n=(-10,5,1),f=(-7,7,1),kn=-1,kf=-1,ch=(2.5,1.2))) for ms,p in MOVES['slam_dive']]
+MOVES['slam_hit_e']=[(ms,D(p,fist,N=(6,11),nb=-1,F=(5,11),f=(-8,0,1),n=(-13,0,1),hip=(-2.4,p['hip'][1]+.6),ch=(p['ch'][0]+1,p['ch'][1]+1.4))) for ms,p in MOVES['slam_hit']]
+MOVES['slam_out_e']=[(60,D(MOVES['slam_out'][0][1],fist,N=(0,9.5),nb=1,F=(4,8))),(70,D(W,hip=(0,.6),face='grin'))]
 # ---- victory, and put back at a lantern ------------------------------------------------------------------------------------------
 v=D(HIP,hip=(0,-.5),ch=(.3,-1),n=(-5,0,0),f=(7,0,0),F=(.2,9.2))
 MOVES['victory']=[(120,D(v,ch=(1,.6),hip=(-.5,1.6),tw=.2,N=(6,5),nb=1,sw=0,sl='f',F=(.2,7.6),face='grin')),(120,D(v,tw=.15,N=(6,-8.6),nb=-1,sw=90-S2,sl='b',nl='b',face='shout',hair='b')),(420,D(v,tw=0,N=(1,-10),nb=-1,sw=90,sl='b',nl='b',hd=(0,-1),face='shout')),(420,D(v,tw=0,N=(1,-10.4),nb=-1,sw=90,sl='b',nl='b',hd=(0,-1),face='grin',hair='b'))]
@@ -134,5 +152,8 @@ MOVES['bash']=[(70,D(C,hip=(-3,-.6),ch=(-1.5,-.4),tw=-.3,n=(-6,0,1),f=(6,5,0),ho
  (45,D(C,hip=(4,2),ch=(4,.3),tw=.5,nb=1,n=(-8,1,1),f=(10,0,0),hd=(1,0),hold=(10,-28),face='shout',skirt=1)),
  (130,D(C,hip=(5,5.5),ch=(6,2.6),tw=.6,nb=1,n=(-9,0,1),f=(11.5,0,0),hd=(1,1),hold=(13,-8),face='grit',skirt=.6,hair='b')),
  (110,D(C,hip=(2,2.6),ch=(2,.8),tw=.2,nb=1,n=(-7,0,0),f=(8.5,0,0),hold=(4,-14),face='grin'))]
+MOVES['carry_slam_up']=[(60,D(C,hip=(0,-1),ch=(.5,-.4),n=(-6,4,1),f=(4,7,0),hold=(0,-36),hd=(0,1),face='grit',air=1,hair='b')),(90,D(C,hip=(0,-2.4),ch=(-.5,-1),n=(-8,8,1),f=(2,10,0),hold=(-1,-38),hd=(0,1),face='shout',air=1))]
+MOVES['carry_slam_dive']=[(40,D(C,hip=(0,-3),ch=(3.5,1),tw=.3,nb=1,n=(-7,8,1),f=(1,10,0),hold=(10,-15),hd=(1,1),face='grit',air=1,hem=3,hair='up')),(40,D(C,hip=(0,-3),ch=(3.5,1),tw=.3,nb=1,n=(-6.5,9,1),f=(1,10,0),hold=(10,-15),hd=(1,1),face='shout',air=1,hem=2.3,hair='up2'))]
+MOVES['carry_slam_hit']=[(60,D(MOVES['bash'][2][1],hair='up')),(160,MOVES['bash'][2][1]),(100,MOVES['bash'][3][1])]
 PX={'run':8,'run_e':8,'catch_run':8,'carry_run':8}
-LOOP={'idle','idle_e','look','fall','fall_e','run','run_e','catch_run','carry_idle','carry_run'}
+LOOP={'slam_dive','slam_dive_e','carry_slam_dive','idle','idle_e','look','fall','fall_e','run','run_e','catch_run','carry_idle','carry_run'}

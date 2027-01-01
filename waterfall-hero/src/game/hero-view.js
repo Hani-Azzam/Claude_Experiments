@@ -3,7 +3,7 @@
 /* sprite name = 'hero_' + the state of hero-sim.js (or grab.js), then '_e' when his hand is empty and '_l' when he faces left (lit from the other side) */
 /* the drawn swoosh: centre from the feet, outer radius, greatest thickness, from angle to angle (degrees, 0 = forward, 90 = up), colour ramp */
 const SWOOSH = { swing1: [5, -21, 37, 15, 158, -40, 's1'], swing2: [4, -21, 38, 14, -58, 112, 's2'], swing3: [7, -21, 45, 22, 190, -30, 's3'], air: [1, -23, 38, 14, 165, -170, 's4'] };
-const FREEZE = { swing1: .045, swing2: .045, swing3: .09, air: .05, blade: .03 }, KICK = { swing1: 2, swing2: 2, swing3: 4, air: 2, blade: 2 };
+const FREEZE = { swing1: .045, swing2: .045, swing3: .09, air: .05, blade: .03, slam: .03, slamwave: .012 }, KICK = { swing1: 2, swing2: 2, swing3: 4, air: 2, blade: 2, slam: .5, slamwave: .5 };
 const SPARKS = { flesh: [226, 229, 24], stone: [10, 11, 12], wood: [30, 31, 32], leaf: [17, 18, 19], water: [88, 91, 95], crystal: [216, 217, 218], metal: [32, 24, 230], cloth: [25, 26, 230], rope: [30, 31, 26], clay: [29, 30, 31] };
 /* the cape: a chain of points that hangs from his shoulders, blown by his own speed. HOLD: sixtieths of a second between two drawings */
 const CAPE = { N: 7, LINK: 3.1, PULL: 400, DRAG: 11, W0: 3, W1: 5.6, HOLD: 3 };
@@ -36,10 +36,10 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
     if (e.type === 'catch') { st.flashes.push({ x: e.x - e.dir * BLADE.GRIP, y: e.y, t: 0 }); for (let i = 0; i < 9; i++) px(e.x, e.y, e.dir * rr(30, 190), rr(-60, 40), i & 1 ? ramp('s3') + 1 : ramp('s1') + 1, rr(.15, .32), 200, { over: 1 }); kick(e.dir * 2, 0); }
     if (e.type === 'hit') {
       const c = SPARKS[e.material] || SPARKS.flesh; V.stop = Math.max(V.stop, FREEZE[e.move] || .04); for (const a of st.arcs) if (a.m === e.move) a.t = Math.max(a.t, MOVES[a.m].hit * .45); kick(e.dir * (KICK[e.move] || 2), e.move === 'swing3' ? 2 : 0);
-      V.parts.push({ k: 'star', x: e.x, y: e.y, r: 5 + e.power * 2, t: 0, life: .09, over: 1 }); chips(e.x, e.y, 5 + e.power * 3, e.dir, c, 90 + e.power * 35);
+      if (e.move !== 'slamwave') V.parts.push({ k: 'star', x: e.x, y: e.y, r: 5 + e.power * 2, t: 0, life: .09, over: 1 }); chips(e.x, e.y, 5 + e.power * 3, e.dir, c, 90 + e.power * 35);
     }
     if (e.type === 'break') { const c = SPARKS[e.material] || SPARKS.stone; for (let i = 0; i < 16; i++) V.parts.push({ k: 'chunk', x: e.x + rr(-5, 5), y: e.y + rr(-7, 4), vx: (e.dir || 0) * rr(10, 120) + rr(-50, 50), vy: -rr(40, 170), g: 560, c: c[i % 3], s: i % 3 ? 2 : 3, t: 0, life: rr(.5, .9), over: 1 }); }
-    if (e.type === 'land' && e.v > 250 && e.surface !== 'water') {   // dust and kick grow with the speed of the fall
+    if (e.type === 'land' && e.v > 250 && e.surface !== 'water' && !e.slam) {   // dust and kick grow with the speed of the fall
       const k = clamp((e.v - 250) / 300, 0, 1), c = e.surface === 'crystal' ? [216, 217] : e.surface === 'wood' ? [30, 31] : [17, 18, 10]; kick(0, e.v > 480 ? 4 : k > .6 ? 1 : 0);
       for (let i = 0; i < 4 + k * 12; i++) { const d = i & 1 ? 1 : -1; px(S.x + d * rr(4, 9), S.y - 1, d * rr(30, 60 + 110 * k), -rr(8, 30 + 60 * k), c[i % c.length], rr(.2, .45), 380); } anim('dust', S.x - 7, S.y + 1); anim('dust', S.x + 7, S.y + 1); if (e.v > 480) { anim('dust', S.x - 16, S.y + 1, { t: -.05 }); anim('dust', S.x + 16, S.y + 1, { t: -.05 }); }
     }

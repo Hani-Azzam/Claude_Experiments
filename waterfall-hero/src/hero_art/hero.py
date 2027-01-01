@@ -25,7 +25,27 @@ HAIR=dict(
     "gGYgHGgHGGgH",
     "GgHgGGgHgGgg",
     "HLlHlLgHLllH",
-    "lLLlLLlLLlLd"])
+    "lLLlLLlLLlLd"],
+ up=["....G.......",                    # blown straight up: he comes down like a stone
+     "...gG.......",
+     "...GGg..G...",
+     "..gGYG.gG...",
+     "..GGYGgGGg..",
+     ".gGgGYGGYGg.",
+     ".GGHgGGgGHGg",
+     "gGgHgGYgHgGg",
+     "LHlLHlgLlHlH",
+     ".lLLlLLlLLld"],
+ up2=[".....G......",
+     "....Gg......",
+     "...gGG......",
+     "...GYg.gG...",
+     "..gGYGgGYg..",
+     "..GGgGGYGGg.",
+     ".gGHGgGgHGgH",
+     "gGYHGHgGHGgH",
+     "HLlHlLgHLllH",
+     "lLLlLLlLLlLd"])
 FACE=dict(
  up=["gHh45hh5hk..",
      "YGh345k5k55.",
@@ -158,7 +178,7 @@ def skirt(c,k):
         g=2 if (x-x0<3 if L>0 else x1-x<3) else 1; b[y-1,x]=P('gold',g); b[y,x]=P('gold',max(0,g-1))
     m=int(round(hx+.8)); b[y-1:y+1,m:m+2]=P('gold',2); b[y,m+1]=P('gold',1); over(c,b,P,'line')
 def head(c,k):
-    q=k['q']; h=new(); x,y=k['nx'],k['ny']; rows=HAIR[q['hair']]+FACE[q['face']]; stamp(h,rows,x-5,y-11,K)
+    q=k['q']; h=new(); x,y=k['nx'],k['ny']; rows=HAIR[q['hair']]+FACE[q['face']]; stamp(h,rows,x-5,y+1-len(rows),K)
     if LIGHT[0]<0:                                       # relit from the other side: back of the head darker, face brighter
         for n in ('hair','skin'):
             a=P(n,0); z=P.n[n]

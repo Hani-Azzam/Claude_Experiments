@@ -2,16 +2,20 @@
    nothing here changes them. Pictures: assets/things.png + things.json. Something without a picture is drawn as a flat shape. */
 /* unpacked picture and table of assets/things.* -> sprites with their own sheet */
 function addThings(SPR, img, J) { const sheet = { w: img.w, h: img.h, px: img.px }; for (const n in J.sprites) SPR[n] = Object.assign({ sheet, ms: 100 }, J.sprites[n]); return J; }
+const DIMW = Uint8Array.from({ length: 256 }, (_, i) => i >= 40 && i < 56 ? i + 193 : i >= 233 && i < 249 ? i - 177 : i >= 88 && i < 100 ? i + 145 : i);      // falling water in the shade
 /* the level as one picture, stamped from its pieces when it loads */
 function paintWorld(LV, SPR, FG) {
   const W = LV.w, H = LV.h, blank = () => ({ w: W, h: H, px: new Uint8Array(W * H).fill(255) }), world = blank(), front = blank();
-  const stamp = (L, n, x, y, x0 = 0, x1 = W, y1 = H) => { const s = SPR[n]; if (!s) return; const f = s.frames[0], Q = s.sheet.px, sw = s.sheet.w; x -= s.ax; y -= s.ay; for (let j = Math.max(0, -y); j < f[3] && y + j < y1; j++) for (let i = Math.max(0, x0 - x); i < f[2] && x + i < x1; i++) { const v = Q[(f[1] + j) * sw + f[0] + i]; if (v !== 255) L.px[(y + j) * W + x + i] = v; } };
-  for (const t of LV.far) stamp(world, ...t); const behind = world.px.slice(); for (const t of LV.terrain) stamp(world, ...t); const mask = world.mask = new Uint8Array(W * H); for (let i = 0; i < mask.length; i++) if (world.px[i] !== behind[i]) mask[i] = 1;      // mask: where the ground stands in front of the young trees
+  const stamp = (L, n, x, y, x0 = 0, x1 = W, y1 = H) => { const dim = n.slice(-4) === '~dim', s = SPR[dim ? n.slice(0, -4) : n]; if (!s) return; const f = s.frames[0], Q = s.sheet.px, sw = s.sheet.w; x -= s.ax; y -= s.ay; for (let j = Math.max(0, -y); j < f[3] && y + j < y1; j++) for (let i = Math.max(0, x0 - x); i < f[2] && x + i < x1; i++) { const v = Q[(f[1] + j) * sw + f[0] + i]; if (v !== 255) L.px[(y + j) * W + x + i] = dim ? DIMW[v] : v; } };
+  for (const t of LV.far) stamp(world, ...t); const behind = world.px.slice(), shelves = (LV.oneway || []).map((o, i) => ({ i, o })), breaks = [];
+  /* what stands behind a ledge that can break: the picture as it was before the ledge was stamped */
+  for (const t of LV.terrain) { const q = shelves.find(q => q.o.at ? q.o.at === t : q.o.piece === t[0] && Math.abs(q.o.x + q.o.y.length / 2 - t[1]) < 1 && q.o.y[0] === t[2]), s = q && SPR[t[0]], f = s && s.frames[0], was = s && world.px.slice(); stamp(world, ...t); if (s) { const b = { i: q.i, x: t[1] - s.ax, y: t[2] - s.ay, w: f[2], h: f[3], px: new Uint8Array(f[2] * f[3]).fill(254) }; for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) { const X = b.x + x, n = (b.y + y) * W + X; if (X >= 0 && X < W && world.px[n] !== was[n]) b.px[y * b.w + x] = was[n]; } breaks.push(b); } }
+  const mask = world.mask = new Uint8Array(W * H); const own = blank(); for (const t of LV.terrain) stamp(own, ...t); for (let i = 0; i < mask.length; i++) if (own.px[i] !== 255) mask[i] = 1;      // mask: where the ground stands in front of the young trees
   for (const [n, x, y] of LV.deco) stamp(world, n, x, y, 0, W, n === 'hang_beam_post' ? y : H); for (const t of LV.near || []) stamp(front, ...t);
   // the dark grass close to the eye: pieces of the river level's, put in this order
   let fg = { w: 1, h: 1, px: new Uint8Array([255]) }; if (FG && LV.nearby) { const w = Math.max(...LV.nearby.map(c => c[0] + c[2] - c[1])); fg = { w, h: FG.h, px: new Uint8Array(w * FG.h).fill(255) }; for (const [x, a, b] of LV.nearby) for (let y = 0; y < FG.h; y++) for (let i = 0; i < b - a && x + i < w; i++) fg.px[y * w + x + i] = FG.px[y * FG.w + a + i]; }
   for (const L of [front, fg]) { const B = L.box = [L.w, L.h, 0, 0]; for (let y = 0, i = 0; y < L.h; y++) for (let x = 0; x < L.w; x++, i++) if (L.px[i] !== 255) { if (x < B[0]) B[0] = x; if (x >= B[2]) B[2] = x + 1; if (y < B[1]) B[1] = y; B[3] = y + 1; } }
-  return { world, front, fg };
+  return { world, front, fg, breaks };
 }
 
 function makeThingsView(sim, R, SPR, V, fx, J) {
@@ -103,11 +107,12 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
       case 'creak': for (let i = 0; i < 4; i++) bit('bit_wood', x + rr(-14, 14), y + 2, 0, 10, .6); break;
       case 'scrape': puff(x, y - 1, rr(-16, 16), -4, 2 + 1.6 * heavy(e.m), .3, 'moss'); break;
       case 'noroom': V.ky = 0; hero.kick(2, 0); break;
+      case 'supply': light(x, y - 12, 62, .7, 'cold'); for (let i = 0; i < 16; i++) puff(x + rr(-18, 18), y - rr(0, 14), rr(-18, 18), -rr(2, 16), rr(2.5, 5), rr(.6, 1.2), 'steam', { up: 10 }); for (let i = 0; i < 10; i++) px(x + rr(-16, 16), y - rr(0, 20), rr(-6, 6), -rr(12, 40), 218 + i % 6, rr(.5, 1.1), -6, over); break;      // [one] in the last stand
       case 'flee': if (e.kind === 'bird') for (let i = 0; i < 3; i++) bit('bit_petal', x, y - 4, rr(-20, 20), -rr(10, 40), 2, 60); break;
     }
   }
   /* things that roll, slide, burn or hang by a last thread leave their traces all the time; hum() tells the ear how much of it there is */
-  const st = { roll: 0, scrape: 0, fire: 0, rx: 0, sx: 0, fx: 0, float: 0, pull: 0, lastF: -1, rise: 9, white: 0, calm: 99, spot: null, struck: -99, stars: 0, tired: 0, more: 0, sign: 0, aim: -1, aimT: 0, aimX: 0, aimD: 1, landed: 0 }, loud = { roll: 0, rollW: 0, scrape: 0, fire: 0, rp: 0, sp: 0, fp: 0 };
+  const st = { roll: 0, scrape: 0, fire: 0, rx: 0, sx: 0, fx: 0, float: 0, pull: 0, lastF: -1, rise: 9, white: 0, calm: 99, spot: null, struck: -99, stars: 0, tired: 0, more: 0, sign: 0, aim: -1, aimT: 0, aimX: 0, aimD: 1, landed: 0, told: {}, toldT: 0 }, loud = { roll: 0, rollW: 0, scrape: 0, fire: 0, rp: 0, sp: 0, fp: 0 };
   function tick() {
     clock += DT; st.rise += DT; st.tired = Math.max(0, st.tired - DT * .09); fly.tick();      // tired: in a long row of blows the stops get shorter
     if (st.aim >= 0) { const b = P.b[st.aim]; st.aimT += DT; if (b && b.on && !st.landed) { st.aimX = b.x; if (Math.abs(b.vx) < 70 || b.zz || st.aimT > 1.3) st.landed = .01; } else st.landed = st.landed || .01; if (st.landed) st.landed += DT; if (st.landed > .5 || (S.vx * st.aimD < -30) || S.grab.b >= 0 || S.mode !== 'play') st.aim = -1; } let roll = 0, rw = 0, rx = 0, slide = 0, sx = 0, burn = 0, bx = 0; const mid = V.camx + R.vw / 2, pan = x => clamp((x - mid) / (R.vw / 2), -1, 1) * .7, close = x => clamp(1.3 - Math.abs(x - mid) / R.vw, 0, 1);
@@ -174,18 +179,27 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
   function line(x0, y0, x1, y1, c, d) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) R.dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, i % 3 ? c : d); }
 
   /* ---- water ---- */
+  const artOf = f => (LV.falls || [])[P.falls.indexOf(f)] || {};
   function pools(camx, camy, front) {
     const fb = R.fb, vw = R.vw, vh = R.vh, tile = SPR.pool_tile, rim = SPR.pool_top; if (!tile) return; const Q = tile.sheet.px, sw = tile.sheet.w, [tx, ty] = tile.frames[0], [rx, ry, , rh] = rim.frames[0];
-    for (const p of P.pools) { if (!see(p.x0, p.x1)) continue; for (let x = Math.max(0, p.x0 - camx); x < Math.min(vw, p.x1 - camx); x++) { const wx = x + camx, col = ((wx % 96) + 96) % 96, s = Math.round(Y.surf(p, wx)) - camy, bed = Math.min(vh, LV.h - camy); if (LV.top && LV.top[wx] < p.y + 2) continue;      // seen from the front: the bed is not cut open, only an island stands in it
-      for (let y = Math.max(0, s - 1); y < bed; y++) { const wy = y + camy; const d = y - s + 1; let v; if (d < rh) { v = Q[(ry + d) * sw + rx + col]; if (v === 255) { if (d < 2) continue; v = Q[(ty + (wy & 63)) * sw + tx + col]; } if (front && d > 2 && B8[(wy & 7) * 8 + (wx & 7)] > .6) continue; } else { if (front && B8[(wy & 7) * 8 + (wx & 7)] > .52) continue; v = Q[(ty + (wy & 63)) * sw + tx + col]; } fb[y * vw + x] = v; } } }
+    for (const p of P.pools) { if (!see(p.x0, p.x1)) continue; for (let x = Math.max(0, p.x0 - camx); x < Math.min(vw, p.x1 - camx); x++) { const wx = x + camx, col = ((wx % 96) + 96) % 96, s = Math.round(Y.surf(p, wx)) - camy, bed = Math.min(vh, LV.h - camy), M = ((LV.pools || LV.water)[P.pools.indexOf(p)] || {}).through ? fx.layers().world.mask : null; if (!M && LV.top && LV.top[wx] < p.y + 2) continue;      // seen from the front: the bed is not cut open, only an island stands in it
+      for (let y = Math.max(0, s - 1); y < bed; y++) { const wy = y + camy; if (M && M[wy * LV.w + wx]) continue; const d = y - s + 1; let v; if (d < rh) { v = Q[(ry + d) * sw + rx + col]; if (v === 255) { if (d < 2) continue; v = Q[(ty + (wy & 63)) * sw + tx + col]; } if (front && d > 2 && B8[(wy & 7) * 8 + (wx & 7)] > .6) continue; } else { if (front && B8[(wy & 7) * 8 + (wx & 7)] > .52) continue; v = Q[(ty + (wy & 63)) * sw + tx + col]; } fb[y * vw + x] = v; } } }
+  }
+  /* [one] where the first fall meets the pool of the title picture: a round bed of foam, laid over the line of the water. It is thinner where the fall is parted */
+  function foam(camx, camy) {
+    for (const f of P.falls) { if (!see(f.x0, f.x1, 60)) continue; const p = Y.poolAt((f.x0 + f.x1) / 2); if (!p || !(LV.pools[P.pools.indexOf(p)] || {}).through) continue;
+      const open = f.cy.filter((c, i) => c >= f.y1 - 1 || f.ct[i] < f.y1).length / f.cy.length, mid = (f.x0 + f.x1) / 2, y0 = f.y1 + 2, M = fx.layers().world.mask; if (open < .2) continue;
+      for (let b = -9; b < 10; b++) for (let a = -37; a < 38; a++) { const x = Math.round(mid + a - camx), wy = y0 + b, y = wy - camy; if (x < 0 || x >= R.vw || y < 0 || y >= R.vh || (b > 0 && M && M[wy * LV.w + Math.round(mid + a)])) continue;
+        const k = (1.12 - (a / 35) ** 2 - (b / (b < 0 ? 7 : 8)) ** 2 + .1 * Math.sin(a * .9 + clock * 7) + .1 * Math.sin(a * .37 - clock * 5 + b)) * (.55 + .45 * open); if (k * 1.5 <= B8[(wy & 7) * 8 + (x + camx & 7)]) continue;
+        const h = Math.sin(Math.floor(a / 2) * 12.9 + b * 47.3) * 437.5, r = h - Math.floor(h); R.fb[y * R.vw + x] = k > .62 && r > .9 ? 24 : 88 + Math.floor(r * 4 + (a + 40) / 9 + (b + 9) / 3) % 12; } }
   }
   function cascades(camx, camy, front) {
     const fb = R.fb, vw = R.vw, vh = R.vh, tile = SPR.fall_tile; if (!tile) return; const Q = tile.sheet.px, sw = tile.sheet.w, [tx, ty] = tile.frames[0];
-    for (const f of P.falls) { if (!see(f.x0, f.x1, 60)) continue; const p = Y.poolAt((f.x0 + f.x1) / 2);
+    for (const f of P.falls) { if (!see(f.x0, f.x1, 60)) continue; const p = Y.poolAt((f.x0 + f.x1) / 2), own = artOf(f), A = own.art && SPR[own.art], AF = A && A.frames[0], AQ = A && A.sheet.px, AW = A && A.sheet.w, M = A ? fx.layers().world.mask : null;
       if (front) { for (const q of [...P.b.filter(b => b.on && b.x1 > f.x0 + 3 && b.x0 < f.x1 - 3 && b.y0 > f.y0 && b.y0 < f.y1 - 4 && b.x1 - b.x0 > 9), ...(S.x > f.x0 + 9 && S.x < f.x1 - 9 && S.y > f.y0 + 10 && !(S.grab.b >= 0) && f.cy[clamp((S.x - f.x0) / 2 | 0, 0, f.cy.length - 1)] > S.y - 46 ? [{ x0: S.x - 7, x1: S.x + 7, y0: S.y - 34 }] : [])]) { const w = Math.min(q.x1, f.x1) - Math.max(q.x0, f.x0), n = w > 41 ? 48 : w > 27 ? 34 : w > 16 ? 20 : 12; put('fall_over_' + n, (Math.max(q.x0, f.x0) + Math.min(q.x1, f.x1)) / 2 - camx, q.y0 - camy, Math.floor(clock / .09), { cut: Math.round((p ? Y.surf(p, (q.x0 + q.x1) / 2) : f.y1) - camy) + 2 }); } continue; }
       for (let i = 0; i < f.cy.length; i++) for (let k = 0; k < 2; k++) { const wx = f.x0 + i * 2 + k, x = wx - camx; if (wx >= f.x1 || x < 0 || x >= vw) continue; const torn = f.cy[i] < f.y1 - 1, j = (wx * 37 % 13) * .8 + 3 * Math.sin(wx * .5 + clock * 13), a = f.cy[i] - j, b = f.ct[i] + j * .7;      // torn water: a ragged edge with white tips
-        for (let y = Math.max(0, f.y0 - camy); y < Math.min(vh, f.y1 - camy + 2); y++) { const wy = y + camy; if (torn) { if (wy > a && wy < b) continue; if (wy > a - 3 || (wy < b + 2 && wy >= b)) { fb[y * vw + x] = wy & 1 ? 24 : 89; continue; } if (wy > a - 8 && B8[(wy & 7) * 8 + (wx & 7)] > .6) continue; } const v = Q[(ty + (wy & 127)) * sw + tx + (wx - f.x0) % 48]; if (v !== 255) fb[y * vw + x] = v; } }
-      for (const [n, x, i] of [['fall_edge_l', f.x0, 0], ['fall_edge_r', f.x1, f.cy.length - 1]]) put(n, x - camx, f.y0 - camy, 0, { cut: Math.round(f.cy[i]) - camy }); const open = f.cy.filter((c, i) => c >= f.y1 - 1 || f.ct[i] < f.y1).length / f.cy.length; if (open > .3) put('fall_foot', (f.x0 + f.x1) / 2 - camx, (p ? Y.surf(p, (f.x0 + f.x1) / 2) : f.y1) - camy, Math.floor(clock / .11)); }
+        for (let y = Math.max(0, f.y0 - camy); y < Math.min(vh, f.y1 - camy + 2); y++) { const wy = y + camy; if (M && M[wy * LV.w + wx]) continue; if (torn) { if (wy > a && wy < b) continue; if ((wy > a - 3 && wy <= a) || (wy < b + 2 && wy >= b)) { fb[y * vw + x] = wy & 1 ? 24 : 89; continue; } if (wy > a - 8 && B8[(wy & 7) * 8 + (wx & 7)] > .6) continue; } let v; if (A) { const i = wx - f.x0 + A.ax, j = wy - f.y0 + A.ay; v = i >= 0 && i < AF[2] && j >= 0 && j < AF[3] ? AQ[(AF[1] + j) * AW + AF[0] + i] : 255; } else v = Q[(ty + (wy & 127)) * sw + tx + (wx - f.x0) % 48]; if (v !== 255) fb[y * vw + x] = own.dim ? DIMW[v] : v; } }
+      if (!A) for (const [n, x, i] of [['fall_edge_l', f.x0, 0], ['fall_edge_r', f.x1, f.cy.length - 1]]) put(n, x - camx, f.y0 - camy, 0, { cut: Math.round(f.cy[i]) - camy }); const open = f.cy.filter((c, i) => c >= f.y1 - 1 || f.ct[i] < f.y1).length / f.cy.length; if (open > .3 && own.foot !== '') put(own.foot || 'fall_foot', (f.x0 + f.x1) / 2 - camx, (p ? Y.surf(p, (f.x0 + f.x1) / 2) : f.y1) - camy, Math.floor(clock / .11)); }
   }
 
   /* light of flames, lamps and crystals: a table of colours per pixel, in ordered dither, fading with the distance. It falls on rock, hero and things
@@ -200,6 +214,8 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
     for (let i = 0; i < lights.length; i++) { const a = lights[i]; for (let j = lights.length - 1; j > i; j--) { const b = lights[j]; if (b[3] === a[3] && Math.abs(a[0] - b[0]) < a[2] * .55 && Math.abs(a[1] - b[1]) < a[2] * .55) { a[2] = Math.max(a[2], b[2]); a[4] = Math.max(a[4], b[4]); lights.splice(j, 1); } } }
     warm = 0; for (const l of lights) if (l[3] === 'hot') warm = Math.max(warm, l[4] * (1 - Math.hypot(l[0] - S.x, l[1] - S.y + 16) / (l[2] * 1.3)));
   }
+  /* [one] the same lights for the dark of a cave, and the faint glow of crystals at rest */
+  function lamps() { const out = lights.map(([x, y, r, hue, a]) => [x, y, r * (hue === 'hot' ? 1.75 : 1.5), a]); for (const b of P.b) if (b.on && KINDS[b.kind].mat === 'crystal' && !b.piece && see(b.x0, b.x1)) out.push([b.x, b.y, b.kind === 'glow' ? 74 : 40, b.kind === 'glow' ? .95 : .55 + .4 * b.ring]); return out; }
   function keep() { const n = R.vw * R.vh; if (!clean || clean.length !== n) clean = new Uint16Array(n); clean.set(R.fb.subarray(0, n)); gather(); }
   function shine(camx, camy) {
     const fb = R.fb, vw = R.vw, vh = R.vh, L = fx.layers().world, big = lights.length > 6 ? .8 : 1; for (const [lx, ly, r0, name, a] of lights.slice(0, 9)) {
@@ -231,19 +247,22 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
   /* the button, pressed for a moment (hold 0) or for long (hold 1: a line under it fills) */
   function button(x, y, hold) { const u = (V.t % 1.3) / 1.3, on = hold ? u < .72 : u < .16 || (u > .5 && u < .62), d = on ? 1 : 0, c = on ? 10 : 8; for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) { const q = Math.abs(i - 5) + Math.abs(j - 5); if (q > 8) continue; R.dot(x + i, y + j + d, q > 7 || i % 10 === 0 || j % 10 === 0 ? 11 : c); } sign(V.touch ? 'hand' : 'key', x + 2, y + 3 + d); if (hold) for (let i = 0; i < 11; i++) R.dot(x + i, y + 13, on && i < u / .6 * 11 ? WHITE : 9); }
   function panel(x, y, w, h) { R.rect(x + 1, y, w - 2, h, INK); R.rect(x, y + 1, w, h - 2, INK); R.rect(x + 2, y + 1, w - 4, 1, 9); R.rect(x + 2, y + h - 2, w - 4, 1, 9); R.rect(x + 1, y + 2, 1, h - 4, 9); R.rect(x + w - 2, y + 2, 1, h - 4, 9); }
+  /* [one] in a real level the signs do not follow him for ever: each has its time in all (seconds on the screen), and they stay away in a fight */
+  const TOLD = { lift: 9, hurl: 7, lay: 6 };
   function hints() {
-    if (S.mode !== 'play' || !V.started || V.noHints || V.paused || V.zoneT < 3.2) return; const g = S.grab, own = inHandsNow(), list = []; if (g.at === 'free' && g.cand >= 0 && !V.grabbed && V.moved) list.push(['lift', 0]); else if (g.at === 'carry' && own && g.t > .25) { if (!V.thrown) list.push(['hurl', 0]); if (!V.laid) list.push(['lay', 1]); } st.sign = list.length ? Math.min(1, st.sign + .12) : 0; if (!list.length) return;
+    const dt = clamp(V.t - (st.toldT || 0), 0, .05), spare = n => !LV.one || (st.told[n] = st.told[n] || 0) < TOLD[n]; st.toldT = V.t; if (LV.one && S.grab.at === 'free' && sim.monsters.all.some(t => !/asleep|broken|gone/.test(t.state.mode) && Math.abs(t.state.x - S.x) < 130)) return;
+    if (S.mode !== 'play' || !V.started || V.noHints || V.paused || V.zoneT < 3.2) return; const g = S.grab, own = inHandsNow(), list = []; if (g.at === 'free' && g.cand >= 0 && !V.grabbed && V.moved && spare('lift')) list.push(['lift', 0]); else if (g.at === 'carry' && own && g.t > .25) { if (!V.thrown && spare('hurl')) list.push(['hurl', 0]); if (!V.laid && spare('lay')) list.push(['lay', 1]); } if (LV.one) for (const [n] of list) st.told[n] += dt; st.sign = list.length ? Math.min(1, st.sign + .12) : 0; if (!list.length) return;
     const wide = list.map(([n]) => 11 + 5 + SIGN[n][0].length), w = wide.reduce((a, b) => a + b, 0) + 12 + (list.length - 1) * 9, h = 21, top = Math.min(S.y - 34, own ? own.y0 : 1e9) - V.camy, x = clamp(Math.round(S.x - V.camx - w / 2), V.safe.l + 2, R.vw - V.safe.r - w - 2), y = clamp(Math.round(top - h - 13 + 5 * (1 - st.sign)), V.safe.t + 20, R.vh - h); panel(x, y, w, h); let q = x + 6; list.forEach(([n, hold], i) => { button(q, y + 3, hold); sign(n, q + 16, y + 10 - (SIGN[n].length >> 1)); q += wide[i] + 9; if (i < list.length - 1) R.rect(q - 5, y + 4, 1, h - 8, 9); });
   }
   /* in front of him while he carries; behind him while it strikes the ground or is put down, so that he is never hidden by it */
   const low = () => S.grab.at === 'set' || (S.grab.at === 'bash' && S.grab.t > HANDS.BASH), inHandsNow = () => { const b = S.grab.b >= 0 ? P.b[S.grab.b] : null; return b && b.on && b.mode === 3 ? b : null; };
   function inHands(camx, camy) { const b = inHandsNow(); if (b && !low()) body(b, camx, camy); }
   function before(camx, camy) {
-    shine(camx, camy); cascades(camx, camy, 1); pools(camx, camy, 1); fly.drawWater(camx, camy); fly.drawBits(camx, camy, put, S.mode === 'play' ? S : null); fly.drawClouds(camx, camy, 1);
+    shine(camx, camy); cascades(camx, camy, 1); pools(camx, camy, 1); if (LV.one) foam(camx, camy); fly.drawWater(camx, camy); fly.drawBits(camx, camy, put, S.mode === 'play' ? S : null); fly.drawClouds(camx, camy, 1);
     st.calm = S.act ? 0 : st.calm + 1;
   }
   function reset() { fly.reset(); blink.clear(); Object.assign(loud, { roll: 0, scrape: 0, fire: 0 }); }
   const rebuild = () => { reset(); st.rise = 0; };                   // after RESET everything grows back, from him outwards
-  return { onEvent, tick, behind, inHands, before, hints, reset, rebuild, hum: () => loud, aim, cue, warm: () => warm, fly };
+  return { lamps, onEvent, tick, behind, inHands, before, hints, reset, rebuild, hum: () => loud, aim, cue, warm: () => warm, fly };
 }
 if (typeof module !== 'undefined') module.exports = { makeThingsView, paintWorld, addThings };

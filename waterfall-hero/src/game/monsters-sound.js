@@ -1,7 +1,7 @@
 /* The sounds of the skeletons and of the hero being hurt. All made from oscillators and noise with the instruments of audio.js, which calls this once.
    Bones are a xylophone that takes its notes from the chord the night song is playing, so a clattering heap is always in tune with it.
    Everything passes a doorman (room): so many voices in a short time and no more, the quietest ones are dropped first. */
-const BONE_KEYS = { skull: [0, 12], ribs: [1, 24], pelvis: [0, 24], spine: [3, 24], jaw: [3, 36], thigh: [0, 24], shin: [1, 24], uparm: [2, 24], loarm: [3, 24], hand: [3, 36], foot: [2, 36], sword: [2, 24], bow: [1, 12], arrow: [3, 36], arrow_a: [3, 36], arrow_b: [2, 36] };      // which note of the chord, how many half tones up
+const BONE_KEYS = { skull: [0, 12], ribs: [1, 24], skull2: [0, 12], ribs2: [1, 24], rib: [2, 36], pelvis: [0, 24], spine: [3, 24], jaw: [3, 36], thigh: [0, 24], shin: [1, 24], uparm: [2, 24], loarm: [3, 24], hand: [3, 36], foot: [2, 36], sword: [2, 24], bow: [1, 12], arrow: [3, 36], arrow_a: [3, 36], arrow_b: [2, 36] };      // which note of the chord, how many half tones up
 
 function monsterSounds(T) {
   const { ctx, on, bits, sfx, blow, pan, osc, hiss, whoosh, sink, steel, kal, bell, felt, plip, F, hz, rnd, chordAt } = T;
@@ -30,22 +30,28 @@ function monsterSounds(T) {
     jaw: (t, e) => { if (!room('jaw', 2, .4, t)) return; const p = side(e); for (let i = 0; i < 9; i++) { const q = t + i * .046 + (i > 5 ? (i - 5) * .012 : 0), v = .095 * (1 - i * .06); hollow(q, (i & 1 ? 225 : 262) * (1 - i * .012), v, p); osc('triangle', (i & 1 ? 905 : 1050) * (1 - i * .012), q, .022, v * .8, p, .0008); hiss(q, .014, v * 1.5, 'bandpass', 1900, 1300, 3, p, .0008); } },
 
     /* ---- walking and the sword ---- */
-    monstep: (t, e) => { if (!room('step', 4, .25, t)) return; const p = side(e); dry(t, 640 + rnd() * 160, .017, p); dry(t + .03 + rnd() * .02, 940 + rnd() * 240, .011, p); },
+    monstep: (t, e) => { if (!room('step', 4, .25, t)) return; const p = side(e); dry(t, 640 + rnd() * 160, .017, p); dry(t + .03 + rnd() * .02, 940 + rnd() * 240, .011, p); if (e.worn && e.n) hiss(t + .05, .16, .035, 'bandpass', 1500, 2300, 3, p, .05); },      // the bad leg drags
     monwind: (t, e) => { const p = side(e); for (let i = 0; i < 5; i++) dry(t + i * .05, 560 + i * 90, .042, p); hiss(t + .05, .32, .08, 'bandpass', 1900, 4300, 5, p, .1); steel(1320, t + .3, .011, .5, p); },
     monswing: (t, e) => { const p = side(e); whoosh(t, .19, .17, 420, 1900, 1.3, p); whoosh(t + .01, .17, .07, 2100, 4600, 3, p); },
-    monhurt: (t, e) => { const p = side(e); for (let i = 0; i < 4; i++) dry(t + i * .028, 1300 - i * 170, .05, p); },
+    /* the first blow: one bone snaps, k-rack, dry and low, no tune: the tune belongs to the end. Then he reels, rattling downwards. A heap that is not up yet only clatters */
+    monhurt: (t, e) => {
+      const p = side(e), v = room('snap', 3, .12, t) ? .76 : .42; if (e.how === 'jolt') { hollow(t, 410, .12 * v, p); for (let i = 0; i < 5; i++) dry(t + .01 + i * .03, 800 + rnd() * 700, .05 * v, p); return; }
+      hiss(t, .012, .34 * v, 'highpass', 2600, 1800, .7, p, .0005); dry(t, 1150, .13 * v, p); hiss(t + .026, .05, .3 * v, 'bandpass', 2300, 620, 1.3, p, .0006); hollow(t + .026, 232, .24 * v, p); osc('square', 176, t + .026, .035, .05 * v, p, .0008); sink(190, 74, t + .02, .12, .13 * v, p);
+      if (!room('reel', 3, .3, t)) return; [.1, .15, .22, .3, .39].forEach((d, i) => dry(t + d + rnd() * .012, 980 - i * 120, (.055 - i * .006) * v, p));
+    },
 
     /* ---- he falls apart: a crack, a run up the chord, and for a whole group one run that keeps climbing ---- */
     break: (t, e) => {
       if (e.material !== 'bone') return old.break(t, e); const p = side(e), w = e.power || 1, n = Math.min(6, e.n || 1), v = n === 1 ? 1 : .72, big = w >= 3 && room('big', 1, .25, t);
       hiss(t, .045, .24 * v, 'highpass', 1900, 900, .6, p, .0008); hollow(t, 300, .2 * v, p); sink(140, 40, t, .2 + .04 * w, .13 * v, p); if (!room('run', 5, .35, t)) return;
-      for (let i = 0; i < 6; i++) bar(up(t, i + (n - 1) * 2) + 12, t + .03 + i * .03, (.062 - i * .005) * v, p); hiss(t + .05, .35, .05 * v, 'bandpass', 2600, 700, .6, p, .03);
+      const low = m => { while (m > 108) m -= 12; return m; };      // four and more in one go: the run turns back down instead of climbing out of hearing
+      for (let i = 0; i < 6; i++) bar(low(up(t, i + (n - 1) * 2) + 12), t + .03 + i * .03, (.062 - i * .005) * v, p); hiss(t + .05, .35, .05 * v, 'bandpass', 2600, 700, .6, p, .03);
       if (big) { sink(78, 29, t, .55, .26, p); hiss(t, .4, .14, 'lowpass', 700, 90, .7, p, .003); for (let i = 0; i < 5; i++) bell(up(t, 4 + i) + 12, t + .12 + i * .055, .02, 1.5, sfx); }
       if (n === 3) for (let i = 0; i < 9; i++) bell(up(t, 3 + i) + 12, t + .1 + i * .042, .024, 1.6, sfx);      // three at once: the night rings
     },
     bonehit: (t, e) => {
       const v = Math.max(.12, Math.min(1, e.v || 0)); if (!room('clack', v > .55 ? 7 : 4, .2, t)) return; const p = side(e), [k, o] = BONE_KEYS[e.kind] || [2, 24], c = chordAt(t);
-      if (e.kind === 'skull') { hollow(t, 360 - 30 * (e.n || 0), .17 * v, p); bar(c[1] + 12, t, .04 * v, p); return; } if (e.kind === 'sword') { steel(hz(c[3] + 24), t, .028 * v, .5, p); dry(t, 1900, .05 * v, p); return; }
+      if (/^skull/.test(e.kind)) { hollow(t, 360 - 30 * (e.n || 0), .17 * v, p); bar(c[1] + 12, t, .04 * v, p); return; } if (e.kind === 'sword') { steel(hz(c[3] + 24), t, .028 * v, .5, p); dry(t, 1900, .05 * v, p); return; }
       bar(c[1 + (k + (e.n || 0)) % 4] + o, t, .085 * v, p);
     },
     bonewater: (t, e) => { if (e.id) hush(e.id, t); if (!room('plop', 4, .2, t)) return; const p = side(e); osc('sine', 420 + rnd() * 260, t, .09, .05, p, .002).frequency.exponentialRampToValueAtTime(1100, t + .07); hiss(t, .12, .05, 'bandpass', 1200, 2200, .9, p); },

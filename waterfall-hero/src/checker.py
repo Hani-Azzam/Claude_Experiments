@@ -140,6 +140,8 @@ def run(hs=1.,rs=1.,label=''):
     q,E,par,got,first=bfs(G,ST,LI,LG,WI,WA,PE,ACT,Y.spawn['x'],Y.solids[0]['top'][Y.spawn['x']],V0,RUN1*rs,1_200_000,TZ,bad)
     good=back(q,E,Y.goal['x']-14); r=dict(states_dropped_by_rounding=0,label=label,jump_scale=hs,run_scale=rs,states=len(q),furthest_x=int(q[:,0].max()*2),goal=bool((q[:,0]*2>=Y.goal['x']-14).any()),trapped_states=int((good==0).sum()),petals_missed=[(int(PE[i,0]),int(PE[i,1])) for i in range(len(PE)) if not got[i]])
     r['states_dropped_by_rounding']=int(bad[0])
+    if SPOTS and hs==1:                 # places where he stood after a ground slam (slam-river.cjs writes them): is each of them a place the walk above has reached, and a good one?
+        ok={(int(a),int(c)) for (a,c,_,_),g in zip(q,good) if g}; r['slam_spots']=len(SPOTS); r['slam_spots_unknown']=[s for s in SPOTS if not any((int(s[0]/2)+d,int(s[1])+e) in ok for d in range(-3,4) for e in range(-3,4))]
     if r['trapped_states']: b=q[good==0]; r['trap_spots']=sorted({(int(a*2//20*20),int(c)) for a,c in b[:,:2]})[:20]
     if r['goal']:   # shortest route for a look at its length
         i=int(np.argmax(q[:,0]*2>=Y.goal['x']-14)); path=[]
@@ -150,6 +152,7 @@ def run(hs=1.,rs=1.,label=''):
             _,_,_,t1,_=sim(G,ST,LI,LG,WI,WA,PE,g0,s[0]*2.+.5,float(s[1]),(s[2]-1)*RUN1*rs,s[3]*.2,A[0],A[1]>0,A[2],A[3],A[4],V0,RUN1*rs,b); tt+=t1-s[3]*.2; tr+=[tuple(z) for z in b if z[0]>0]; jumps+=int(A[1])
         r['a_route_seconds']=round(tt,1); r['a_route_jumps']=jumps; r['_trace']=tr
     r['seconds_to_check']=round(time.time()-t,1); return r
+SPOTS=json.load(open(sys.argv[1])) if len(sys.argv)>1 else None      # python3 checker.py spots.json
 if __name__=='__main__':
     out=[]
     for hs,rs,l in ((1,1,'real physics'),(.8,.8,'80 % jump height and 80 % reach')):

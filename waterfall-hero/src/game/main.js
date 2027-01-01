@@ -21,12 +21,14 @@
     return out;
   }
   const pic = k => { const [w, h, up, z] = PACK[k], px = inflate(z, w * h); if (up) for (let i = w; i < px.length; i++) px[i] ^= px[i - w]; return { w, h, px }; };
-  const A = { layers: {}, sprites: pic('sprites') }; A.hero = addHero(SPRITES, pic('hero'), HERO); for (const k of ['sky', 'far', 'hills', 'mid', 'world', 'front', 'fg', 'bank']) if (PACK[k]) A.layers[k] = pic(k);
+  const A = { layers: {}, sprites: pic('sprites') }; A.hero = addHero(SPRITES, pic('hero'), HERO); for (const k of ['sky', 'far', 'hills', 'mid', 'world', 'front', 'fg', 'bank']) if (PACK[k]) A.layers[k] = pic(k); if (BREAKS) A.layers.breaks = readBreaks(pic('breaks'), BREAKS);
   if (typeof MONSTER_TEST !== 'undefined') MONSTER_TEST.setup(LEVEL);      // [monsters] the test page: his start and his lantern
-  const PLAY = typeof makeProving !== 'undefined' ? makeProving(LEVEL, THINGS.sprites) : null; if (PLAY) { A.things = addThings(SPRITES, pic('things'), THINGS); Object.assign(A.layers, paintWorld(PLAY.LV, SPRITES, A.layers.fg)); }      // [world] the Proving Ground is built from pieces
-  const LVL = PLAY ? PLAY.LV : LEVEL, sim = makeSim(LVL, PLAY ? PLAY.GRID : pic('collision').px, PLAY ? THINGS.sprites : null), S = sim.S, R = makeRenderer(A, LVL, PALETTE, SPRITES), pend = [], GRABS = sim.world ? 32 : 0;
+  const ONE = typeof makeLevelOne !== 'undefined', ARTS = typeof THINGS === 'undefined' ? null : ONE ? Object.assign({}, THINGS.sprites, LEVELART.sprites) : THINGS.sprites;      // [one] level one: things and monsters together, with scenery of its own
+  const PLAY = ONE ? makeLevelOne(LEVEL, ARTS) : typeof makeProving !== 'undefined' ? makeProving(LEVEL, ARTS) : null; if (PLAY) { A.things = addThings(SPRITES, pic('things'), THINGS); if (ONE) addThings(SPRITES, pic('level1'), LEVELART); Object.assign(A.layers, paintWorld(PLAY.LV, SPRITES, A.layers.fg)); }      // [world] the Proving Ground is built from pieces
+  const LVL = PLAY ? PLAY.LV : LEVEL, sim = makeSim(LVL, PLAY ? PLAY.GRID : pic('collision').px, ARTS), S = sim.S, R = makeRenderer(A, LVL, PALETTE, SPRITES), pend = [], GRABS = sim.world ? 32 : 0;
   if (typeof MONSTER_TEST !== 'undefined') { A.monsters = PACK.monsters ? addMonsterArt(SPRITES, pic('monsters'), MONSTERART) : null; addMonsters(sim, MONSTER_TEST, A.monsters); sim.reset(); }      // [monsters]
-  const CAN_RESET = !!(sim.monsters || sim.world), view = makeView(sim, R, A, SPRITES, (n, e) => pend.push([n, e])), V = view.V;
+  if (ONE) { A.monsters = addMonsterArt(SPRITES, pic('monsters'), MONSTERART); addMonsters(sim, PLAY, A.monsters); addStand(sim, PLAY.arena); sim.reset(); }
+  const CAN_RESET = !ONE && !!(sim.monsters || sim.world), view = makeView(sim, R, A, SPRITES, (n, e) => pend.push([n, e])), V = view.V;
 
   // ---- window shapes --------------------------------------------------------------------------------------------
   const Lx = { k: 1, css: 1, gx: 0, gy: 0, up: false, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window }; V.touch = Lx.touch;
@@ -76,7 +78,7 @@
     const icon = (n, x, y, a) => { const g = ICON[n], x0 = x - (g[0].length >> 1), y0 = y - (g.length >> 1); for (const [dx, dy, c] of [[0, 1, `rgba(4,8,18,${a * .8})`], [1, 0, `rgba(4,8,18,${a * .5})`], [0, 0, `rgba(253,246,216,${a})`]]) { ux.fillStyle = c; g.forEach((r, j) => [...r].forEach((q, i) => q === '#' && ux.fillRect(x0 + i + dx, y0 + j + dy, 1, 1))); } };
     const play = V.started && !paused && S.mode !== 'end';
     if (Lx.touch && play) {                                       // the next thing not tried yet glows softly
-      const p = Math.max(0, Math.sin(uiT * 5)), ask = !V.moved ? 'right' : !V.jumped ? 'jump' : !V.attacked ? 'attack' : !V.threw ? 'special' : '', none = GRABS && S.grab.at === 'free' && S.grab.cand < 0, full = GRABS && S.grab.b >= 0, away = S.blade.at !== 'hand';
+      const p = Math.max(0, Math.sin(uiT * 5)), ask = !V.moved ? 'right' : !V.jumped ? 'jump' : view.slam.asks ? 'jump' : !V.attacked ? 'attack' : !V.threw ? 'special' : '', none = GRABS && S.grab.at === 'free' && S.grab.cand < 0, full = GRABS && S.grab.b >= 0, away = S.blade.at !== 'hand';
       for (const n in BIT) { const b = btn[n], on = held & BIT[n], g = n === ask ? p : n === 'left' && ask === 'right' ? p * .5 : 0, off = n === 'grab' ? none : n === 'special' ? away || full : n === 'attack' && away && !full; ring(b, on, n === 'grab' && !none ? V.grabbed ? .75 : p : g, off); if (n === 'grab' && full && S.grab.down > 0) { const q = Math.min(1, S.grab.down / HANDS.HOLD) * 6.283, r = b.r + 1; ux.fillStyle = 'rgba(253,246,216,.95)'; for (let a = 0; a < q; a += .07) for (const d of [0, 1]) ux.fillRect(Math.round(b.x + Math.sin(a) * (r - d)), Math.round(b.y - Math.cos(a) * (r - d)), 1, 1); }      // [world] lit when there is something to lift; while it is held the ring closes, then he sets it down
         icon(n === 'grab' && full ? 'hurl' : n === 'attack' && full ? 'bash' : n, b.x + (n === 'left' ? -1 : n === 'right' ? 1 : 0), b.y - (n === 'jump' && g > .5 ? 1 : 0), off ? .25 : on ? 1 : .6 + g * .4); }
     }
@@ -89,8 +91,11 @@
     try { if (!snd) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) { /* older system */ } const ctx = new C(); snd = makeSound(ctx); snd.master.gain.value = muted ? 0 : 1; snd.musicStart(ctx.currentTime + .15); } if (snd.ctx.state !== 'running' && !paused) snd.ctx.resume().catch(() => {}); } catch (e) { snd = null; }
   }
   function setMute(m) { muted = m; try { sessionStorage.setItem('waterfall-hero-mute', m ? '1' : '0'); } catch (e) { /* fine */ } if (snd) snd.master.gain.setTargetAtTime(m ? 0 : 1, snd.ctx.currentTime, .03); dirty = true; }
+  /* [one] a phone that cannot keep up: work is the time a picture takes at the moment (ms). Then the small noises in a crowd of things get rarer, they cost as much as a third of the rules */
+  const SMALL = { thud: .11, hit: .07, bonehit: .12, crack: .14, needles: .3, cut: .15, monstep: .2, grit: .4, crumble: .25, plank: .1, rustle: .3 }, soft = {}; let work = 0;
+  const rare = n => { if (!ONE || work < 10 || !SMALL[n]) return false; const t = V.clock / 120, k = SMALL[n] * Math.min(2, work / 12); if (t - (soft[n] === undefined ? -9 : soft[n]) < k && t >= soft[n]) return true; soft[n] = t; return false; };
   const sound = (n, e) => { if (e && e.x !== undefined && e.pan === undefined) e.pan = Math.max(-1, Math.min(1, (e.x - V.camx - R.vw / 2) / (R.vw / 2))) * .7; if (sim.world && e && e.x !== undefined) e.far = Math.max(0, Math.abs(e.x - V.camx - R.vw / 2) / R.vw - .5);      // [world] what happens outside the picture is softer
-    if (log) log.push([V.clock / 120, n, slim(e)]); if (snd && snd.ctx.state === 'running' && !quiet) snd.play(n, e, snd.ctx.currentTime + .005); };
+    if (log) log.push([V.clock / 120, n, slim(e)]); if (snd && snd.ctx.state === 'running' && !quiet && !rare(n)) snd.play(n, e, snd.ctx.currentTime + .005); };
   const slim = e => { const o = {}; for (const k of ['v', 'n', 'a', 'surface', 'big', 'kind', 'move', 'material', 'power', 'dir', 'pan', 'id', 'to', 'how', 'from', 'far', 'w', 'h', 'm', 'on', 'size']) if (e && e[k] !== undefined) o[k] = e[k]; return o; };
 
   // ---- game clock ------------------------------------------------------------------------------------------------
@@ -98,11 +103,11 @@
   let paused = false, held = 0, keys = 0, pad = 0, demoKeys = null, demoI = 0, uiT = 0, log = null, quiet = false, manual = false, block = false, lastUI = '';
   function begin() { if (V.started) return; view.start(); sound('start'); dirty = true; block = true; }
   function restart() {
-    if (sim.world && V.started) { const { safeX, safeY } = sim.world.T, f = S.face; sim.reset(); sim.world.T.safeX = safeX; sim.world.T.safeY = safeY; sim.world.putBack(); S.face = f; view.rebuilt(); sound('rebuilt'); dirty = true; return; }      // [world] everything stands again, and he stays where he is
+    if (sim.world && V.started && !ONE) { const { safeX, safeY } = sim.world.T, f = S.face; sim.reset(); sim.world.T.safeX = safeX; sim.world.T.safeY = safeY; sim.world.putBack(); S.face = f; view.rebuilt(); sound('rebuilt'); dirty = true; return; }      // [world] everything stands again, and he stays where he is
     sim.reset(); view.reset(); demoKeys = null; if (snd && snd.ctx.state === 'running') { snd.M.end = 0; } begin(); }
   function pause(p) { if (paused === p || (p && !V.started)) return; paused = p; dirty = true; if (snd) (p ? snd.ctx.suspend() : snd.ctx.resume()).catch(() => {}); if (!p) block = true; }
   function buttons() {
-    let inp = held | keys | pad; for (const b of [JUMP, ATTACK, SPECIAL, GRABS]) if (tap & b) { if (sent & b) inp &= ~b; else { inp |= b; tap &= ~b; } } if (block) { if (!inp) block = false; inp = 0; tap = 0; } sent = inp;
+    let inp = held | keys | pad; for (const b of [JUMP, ATTACK, SPECIAL, GRABS, DOWN]) if (tap & b) { if (sent & b) inp &= ~b; else { inp |= b; tap &= ~b; } } if (block) { if (!inp) block = false; inp = 0; tap = 0; } sent = inp;
     if (demoKeys) { inp = demoKeys.next ? demoKeys.next() : demoI < demoKeys.length ? demoKeys[demoI] : 0; demoI++; } return inp;
   }
   function advance() { view.advance(buttons, e => sound(e.type, e)); while (pend.length) { const [n, e] = pend.shift(); if (V.started) sound(n, e); } }
@@ -113,10 +118,10 @@
     const t0 = performance.now(); pollPad(); uiT += d / 1000;
     if (still > 0) { still -= d / 1000; V.t += d / 1000; }
     else if (!paused) { acc += d * .12; let n = Math.min(12, Math.floor(acc + 1e-6)); acc = n === 12 ? 0 : acc - n; while (n-- > 0) advance(); }
-    paint(); if (snd && snd.ctx.state === 'running') { const t = snd.ctx.currentTime; if (snd.M.next < t - .5) snd.M.next = t + .05; snd.musicUntil(t + .35, () => S.lit.reduce((a, b) => a + b, 0)); snd.setBlade(paused ? { v: 0, pan: 0 } : view.hero.hum(), t); if (snd.setWorld) snd.setWorld(view.things.hum(), t);      // [world]
+    paint(); if (snd && snd.ctx.state === 'running') { const t = snd.ctx.currentTime; if (snd.M.next < t - .5) snd.M.next = t + .05; snd.musicUntil(t + .35, () => S.lit.reduce((a, b) => a + b, 0), ONE ? () => view.ambience() : null); snd.setBlade(paused ? { v: 0, pan: 0 } : view.hero.hum(), t); if (snd.setWorld) snd.setWorld(view.things.hum(), t);      // [world]
       if (now - ambT > 90) { ambT = now; snd.setAmb(view.ambience(), t); } }
-    const key = `${held}${paused}${muted}${V.started}${S.mode}${V.moved}${V.jumped}${V.attacked}${V.threw}${S.blade.at === 'hand'}${GRABS ? S.grab.at + (S.grab.cand < 0) + !!V.grabbed + (S.grab.down > 0 ? Math.floor(S.grab.down * 40) : '') : ''}${V.started && Lx.touch ? Object.keys(BIT).map(n => under(btn[n])).join() : ''}`; if (dirty || key !== lastUI || (V.started && Lx.touch && (!V.moved || !V.jumped || !V.attacked || !V.threw || (GRABS && !V.grabbed && S.grab.cand >= 0)) && now - uiAt > 60)) { uiAt = now; lastUI = key; dirty = false; drawUI(); }
-    const ms = performance.now() - t0; perf.n++; perf.ms += ms; perf.max = Math.max(perf.max, ms);
+    const key = `${held}${paused}${muted}${V.started}${S.mode}${V.moved}${V.jumped}${V.attacked}${V.threw}${view.slam.asks}${S.blade.at === 'hand'}${GRABS ? S.grab.at + (S.grab.cand < 0) + !!V.grabbed + (S.grab.down > 0 ? Math.floor(S.grab.down * 40) : '') : ''}${V.started && Lx.touch ? Object.keys(BIT).map(n => under(btn[n])).join() : ''}`; if (dirty || key !== lastUI || (V.started && Lx.touch && (!V.moved || !V.jumped || !V.attacked || !V.threw || view.slam.asks || (GRABS && !V.grabbed && S.grab.cand >= 0)) && now - uiAt > 60)) { uiAt = now; lastUI = key; dirty = false; drawUI(); }
+    const ms = performance.now() - t0; work += (ms - work) * .08; perf.n++; perf.ms += ms; perf.max = Math.max(perf.max, ms);
   }
 
   // ---- thumbs, mouse, keys, pads -----------------------------------------------------------------------------------
@@ -141,19 +146,19 @@
   stage.addEventListener('mousedown', e => { e.preventDefault(); try { window.focus(); } catch (x) { /* fine */ } wake(); demoStop(); tapUI(e.clientX, e.clientY); });
   for (const n of ['contextmenu', 'gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-  const KEY = { ArrowLeft: LEFT, KeyA: LEFT, ArrowRight: RIGHT, KeyD: RIGHT, Space: JUMP, ArrowUp: JUMP, KeyW: JUMP, KeyZ: JUMP, KeyJ: ATTACK, KeyX: ATTACK, KeyK: SPECIAL, KeyC: SPECIAL }; if (GRABS) KEY.KeyL = KEY.KeyF = GRABS;      // [world]
+  const KEY = { ArrowLeft: LEFT, KeyA: LEFT, ArrowRight: RIGHT, KeyD: RIGHT, Space: JUMP, ArrowUp: JUMP, ArrowDown: DOWN, KeyS: DOWN, KeyW: JUMP, KeyZ: JUMP, KeyJ: ATTACK, KeyX: ATTACK, KeyK: SPECIAL, KeyC: SPECIAL }; if (GRABS) KEY.KeyL = KEY.KeyF = GRABS;      // [world]
   addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return; if (KEY[e.code] || e.code === 'Enter' || e.code === 'ArrowDown') e.preventDefault(); if (e.repeat) return; wake(); demoStop(); if (Lx.touch && KEY[e.code] && !pts.size) { Lx.touch = V.touch = false; dirty = true; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return; if (KEY[e.code] || e.code === 'Enter') e.preventDefault(); if (e.repeat) return; wake(); demoStop(); if (Lx.touch && KEY[e.code] && !pts.size) { Lx.touch = V.touch = false; dirty = true; }
     if (e.code === 'KeyM') return setMute(!muted); if (e.code === 'KeyR' && CAN_RESET && V.started && !paused) return restart(); if (e.code === 'KeyP' || e.code === 'Escape') return pause(!paused); if (paused) return pause(false); if (!V.started) return begin();
     if (V.resultsT > 0) { if (V.button && (e.code === 'Enter' || e.code === 'Space')) restart(); return; } if (KEY[e.code]) { keys |= KEY[e.code]; tap |= KEY[e.code] & ~3; still = 0; }
   });
   addEventListener('keyup', e => { if (KEY[e.code]) keys &= ~KEY[e.code]; });
-  let padWas = 0; function pollPad() { let p = 0, any = 0; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { const x = g.axes[0] || 0, b = i => g.buttons[i] && g.buttons[i].pressed; if (x < -.35 || b(14)) p |= LEFT; if (x > .35 || b(15)) p |= RIGHT; if (b(0)) p |= JUMP; if (b(2) || b(5)) p |= ATTACK; if (b(1) || (b(3) && !GRABS)) p |= SPECIAL; if (GRABS && (b(3) || b(4))) p |= GRABS; any |= b(9) ? 1 : 0; } } catch (e) { p = 0; } if ((p & ~3 || any) && !padWas) { wake(); if (paused) pause(false); else if (!V.started) begin(); else if (V.resultsT > 0 && V.button) restart(); else if (any) pause(true); } padWas = p & ~3 || any; pad = p; }
+  let padWas = 0; function pollPad() { let p = 0, any = 0; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { const x = g.axes[0] || 0, b = i => g.buttons[i] && g.buttons[i].pressed; if (x < -.35 || b(14)) p |= LEFT; if (x > .35 || b(15)) p |= RIGHT; if (b(0)) p |= JUMP; if ((g.axes[1] || 0) > .6 || b(13)) p |= DOWN; if (b(2) || b(5)) p |= ATTACK; if (b(1) || (b(3) && !GRABS)) p |= SPECIAL; if (GRABS && (b(3) || b(4))) p |= GRABS; any |= b(9) ? 1 : 0; } } catch (e) { p = 0; } if ((p & ~3 || any) && !padWas) { wake(); if (paused) pause(false); else if (!V.started) begin(); else if (V.resultsT > 0 && V.button) restart(); else if (any) pause(true); } padWas = p & ~3 || any; pad = p; }
   const drop = () => { pts.clear(); held = keys = tap = 0; }; document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); pause(true); } else last = performance.now(); }); addEventListener('blur', drop); addEventListener('pagehide', () => pause(true));
   let rt = 0; const re = () => { layout(); clearTimeout(rt); rt = setTimeout(layout, 250); }; addEventListener('resize', re); addEventListener('orientationchange', re); if (window.ResizeObserver) new ResizeObserver(layout).observe(stage);
 
   // ---- hooks: tests, automatic run, film --------------------------------------------------------------------------
-  const demoRun = station => sim.world ? makeTour(sim, station) : unpackDemo(DEMO.keys);      // [world] the tour plays itself: levels/tour.js
+  const demoRun = station => ONE ? makeChampion(sim, station) : sim.world ? makeTour(sim, station) : unpackDemo(DEMO.keys);      // [world] the tour plays itself: levels/tour.js
   function demoStop() { if (demoKeys && !manual) { demoKeys = null; block = true; V.noHints = false; } }
   window.game = {
     sim, view, perf, get layout() { return { k: Lx.k, css: Lx.css, vw: R.vw, vh: R.vh, upright: Lx.up, touch: Lx.touch, btn, origin: [Lx.ux, Lx.uy], game: [Lx.gx, Lx.gy] }; }, get sound() { return snd && { state: snd.ctx.state, muted, bar: snd.M.i }; }, get paused() { return paused; }, get held() { return held; },
@@ -164,10 +169,10 @@
     step(n = 1, input = 0) { manual = true; block = false; held = input; for (let i = 0; i < n; i++) advance(); held = 0; paint(); return this.state(); }, free() { manual = false; last = performance.now(); },
     /* everything heard during the automatic run, rendered at once: returns 16-bit stereo as base64 */
     async renderAudio(lead = 0, tail = 6, only) {
-      const wasManual = manual; manual = true; quiet = true; log = []; restart(); if (sim.world) { sim.reset(); view.reset(); view.start(); log.length = 0; pend.length = 0; V.noHints = true; } demoKeys = demoRun(); demoI = 0; block = false; const amb = [], lit = [], hum = []; let i = 0, left = Math.round(tail * 120); for (; left > 0; i++) { if (i % 10 === 0) amb.push([i / 120, view.ambience()]); if (i % 2 === 0) hum.push([i / 120, view.hero.hum(), sim.world && i % 6 === 0 ? { ...view.things.hum() } : null]); lit.push(S.lit.reduce((a, b) => a + b, 0)); advance(); if (demoI >= demoKeys.length) { left--; if (sim.world && left === Math.round(tail * 120) - 120) restart(); } }      // [world] the tour ends with RESET
+      const wasManual = manual; manual = true; quiet = true; log = []; restart(); if (sim.world) { sim.reset(); view.reset(); view.start(); log.length = 0; pend.length = 0; V.noHints = true; } demoKeys = demoRun(); demoI = 0; block = false; const amb = [], lit = [], hum = []; let i = 0, left = Math.round(tail * 120); for (; left > 0; i++) { if (i % 10 === 0) amb.push([i / 120, view.ambience()]); if (i % 2 === 0) hum.push([i / 120, view.hero.hum(), sim.world && i % 6 === 0 ? { ...view.things.hum() } : null]); lit.push(S.lit.reduce((a, b) => a + b, 0)); advance(); if (demoI >= demoKeys.length) { left--; if (sim.world && !ONE && left === Math.round(tail * 120) - 120) restart(); } }      // [world] the tour ends with RESET
       const N = i;
       const L = log; log = null; quiet = false; manual = wasManual; const dur = lead + N / 120, oc = new OfflineAudioContext(2, Math.ceil(dur * 44100), 44100), s = makeSound(oc); if (only) for (const b in s.buses) if (b !== only) s.buses[b].gain.value = 0; const n = t => t < lead ? 1 : lit[Math.min(N - 1, Math.floor((t - lead) * 120))]; s.setAmb(amb[0][1], 0); s.musicStart(.2);
-      let ai = 0, li = 0, hi = 0; const slice = until => { while (ai < amb.length && lead + amb[ai][0] < until) { s.setAmb(amb[ai][1], lead + amb[ai][0]); ai++; } while (hi < hum.length && lead + hum[hi][0] < until) { s.setBlade(hum[hi][1], lead + hum[hi][0]); if (hum[hi][2]) s.setWorld(hum[hi][2], lead + hum[hi][0]); hi++; } while (li < L.length && lead + L[li][0] < until) { const [t, k, e] = L[li++]; s.musicUntil(lead + t + (k === 'gate' ? .4 : 0), n); s.play(k, e, lead + t + .005); } s.musicUntil(until, n); };
+      let ai = 0, li = 0, hi = 0; const feel = ONE ? t => amb[Math.max(0, Math.min(amb.length - 1, Math.round((t - lead) * 12)))][1] : null, slice = until => { while (ai < amb.length && lead + amb[ai][0] < until) { s.setAmb(amb[ai][1], lead + amb[ai][0]); ai++; } while (hi < hum.length && lead + hum[hi][0] < until) { s.setBlade(hum[hi][1], lead + hum[hi][0]); if (hum[hi][2]) s.setWorld(hum[hi][2], lead + hum[hi][0]); hi++; } while (li < L.length && lead + L[li][0] < until) { const [t, k, e] = L[li++]; s.musicUntil(lead + t + (k === 'gate' ? .4 : 0), n, feel); s.play(k, e, lead + t + .005); } s.musicUntil(until, n, feel); };
       slice(1.2); for (let q = 1; q < dur - .5; q++) oc.suspend(q).then(() => { slice(q + 1.2); oc.resume(); });      // one second at a time: quick, and exactly how the page plays it
       const b = await oc.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1), o = new Int16Array(l.length * 2); for (let q = 0; q < l.length; q++) { o[q * 2] = Math.max(-1, Math.min(1, l[q])) * 32767; o[q * 2 + 1] = Math.max(-1, Math.min(1, r[q])) * 32767; } const u = new Uint8Array(o.buffer); let z = ''; for (let q = 0; q < u.length; q += 32768) z += String.fromCharCode.apply(null, u.subarray(q, q + 32768)); return btoa(z);
     }

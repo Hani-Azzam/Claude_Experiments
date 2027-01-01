@@ -1,12 +1,12 @@
 # The Champion at the Moonlit River
 
-Ready to play, in the top folder: `hero-moves-v1.html` (the river level with the hero), `skeleton-fight-v1.html` (the skeletons), `proving-ground-v1.html` (everything that reacts). Built from `src/game` with `node build.cjs`, `node build.cjs monsters` and `node build.cjs playground`; git ignores those working copies. To release a change, copy the working copy to the top folder as the next version and never overwrite an older one.
+Ready to play, in the top folder: `hero-moves-v1.html` (the river level with the hero), `skeleton-fight-v1.html` (the skeletons), `proving-ground-v1.html` (everything that reacts). Level one, everything together, not released yet: `level-one.html` (`node build.cjs level1`, see "Level one" below). Built from `src/game` with `node build.cjs`, `node build.cjs monsters` and `node build.cjs playground`; git ignores those working copies. To release a change, copy the working copy to the top folder as the next version and never overwrite an older one.
 
 `work/` is not stored in git: films, test pictures and one-off helper scripts mentioned below lived there. The lasting tests are in `src/game`.
 
 An overpowered hero with a sword in the "Down the Moonlit River" level. Open `index.html`: one file, no network, for a phone held upright or sideways and for a computer. `src/game/build.cjs` writes it; git ignores it.
 
-Pictures of the hero: `looks/hero-final.png`. Film: `work/hero/hero-film.mp4` (26 s, with sound).
+Pictures of the hero: `looks/hero-final.png`, of the ground slam and the two hits: `looks/slam.png`. Film of both: `work/slam/final.mp4` (38 s, with sound). Film: `work/hero/hero-film.mp4` (26 s, with sound).
 
 ## Controls
 
@@ -14,6 +14,7 @@ Pictures of the hero: `looks/hero-final.png`. Film: `work/hero/hero-film.mp4` (2
 |---|---|---|---|
 | Run | two buttons under the left thumb | arrows or A / D | stick or cross |
 | Jump (hold = higher) | corner button, right thumb | Space, Up, W, Z | A |
+| Ground slam: jump, then press jump again in the air | the same button twice | the same, or Down, S | A twice, or stick or cross down |
 | Sword: tap again or hold for three strikes, the third is the strongest; in the air one cut all round | sword button | J, X | X, right shoulder |
 | Blade throw | button above the other two | K, C | B, Y |
 | Pause, sound | top right | P or Esc, M | Start |
@@ -35,6 +36,16 @@ The straw dummies and loose stones are stand-ins for trying the moves (`test-tar
 | `src/game/audio.js` | all sounds |
 | `src/game/sim.js`, `view.js`, `render.js`, `main.js` | level rules, camera and scenery, picture buffer, page and buttons |
 | `src/layout.py`, `world.py`, ... | the level, as explained in `../moonlit-river/README.md` |
+
+## The ground slam
+He rises a little, hangs for a blink, and dives with the sword ahead. What can break gives way and he goes on to the next ground; higher up is stronger. All numbers: `SLAM` in `hero-sim.js`, for the eye `SLAMFX` in `slam-view.js`, sounds `slam...` and `plat...` in `audio.js`.
+
+- A press of jump less than 0.16 s before the ground while he runs (`LATE`; 0.21 s while he hops along, `HOPPING`; 0.11 s for a single jump from standing, `STILL`) never becomes a slam. What comes too late for a slam is the next jump, as ever (from 0.14 s before the ground).
+- A press of jump in the first 0.22 s after he walked off an edge (`EDGE`) was a jump pressed too late and does nothing, as ever. Down has none of these limits.
+- While he dives (0.1 s) no skeleton or arrow hurts him. Skeletons within 28 px of the place where he lands are hit by the blow itself and break, farther ones get the wave (`HITS.CLOSE` in `monsters.js`).
+- **River level:** ledges, boughs, decks, bridges, moon stones, lily pads and logs break and stand again after 8 s, later if he stands in them (`GONE` and `PLATS` in `sim.js`). What is behind them in the painting: `assets/breaks.png`, made by `python3 src/breaks.py` (15 s). Run it again after `world.py` or a change of a platform in `layout.py`.
+- **Reactive world:** `slamOn` in `things.js` says what gives way, `hop` how loose things jump from the wave. Mushrooms throw him up. Rocks hold until they are broken. Carried things come down with him (`slammed` in `grab.js`).
+- Events: `slamup`, `slamtop`, `slamdive`, `slam` (the blow: `power`, `drop`, `surface`, `r` reach of the wave, `armed`), `slamsplash`, `platbreak`, `platgrow`, `platback`.
 
 ## Change a pose
 
@@ -61,15 +72,17 @@ One entry in `SPECIALS` in `hero-sim.js`; `blade` is the example.
 3. `reset`, `ready`, `step`, `boxes` (hit boxes of this moment), `moved` (he was put back at a lantern). Keep its state in one plain object in `S` and add that to `save` and `load` in `sim.js`. Nothing that depends on the width of the picture may move the hero.
 4. Pose, drawing and sound as above.
 
-`act()` in `hero-sim.js` still names `'throw'` when it fires a special: change that line with the second special.
+`act()` in `hero-sim.js` still names `'throw'` when it fires a special: change that line with the next special that has its own button (the slam has none).
 
 ## Checks (in `src/game`)
 
     node moves.cjs              # sword and blade in every awkward case, 30 minutes of random play; 1 min
     node build.cjs && node test.cjs [folder]   # real browser, 12 window shapes, locked-down frame; 4 min
+    node slam-river.cjs [spots.json]   # slam from every platform, random players, skeletons; 30 s
+    node slam-film.cjs out.mp4  # film of the slam and the two-hit fights, and a strip of pictures; 1 min, after building all three pages
     node hops.cjs               # every jump over water; 1 min
     node plan.cjs               # new automatic run, after a change of movement or level
-    cd .. && python3 checker.py # the level can be finished from everywhere; 2 min
+    cd .. && python3 checker.py [spots.json] # the level can be finished from everywhere, also from where he lands after a slam; 2 min
 
 In `work/hero/last`: `cs.py` every drawn pose enlarged, `strip.cjs` pictures of the running game round the hero, `touch.cjs` the throw with real touches and keys, `film.cjs` the film, `final.py` the picture.
 
@@ -125,3 +138,10 @@ Build and check, in `src/game`:
 **To change how something feels.** Every blow is one line in `onEvent` of `things-view.js`: `stop` (seconds the world holds), `hero.kick` (pixels the picture jumps, along the blow), `rumble`, and what flies (`dust burst spray puff splash`). Its sound is the entry with the same name in `things-sound.js`. A phone plays almost nothing below 200 Hz: give deep sounds something between 250 and 900 Hz as well. Throwing speed and the time for lifting are in `HANDS` in `grab.js`.
 
 **To add a thing.** One entry in `KINDS` of `things.js` (size, material, strength, whether it can be lifted), its broken pieces in `PARTS`, a line in `MAKE`, then `T('name', x, y)` in the level. `back: 1` marks scenery behind him: the hand takes it only when nothing else is in reach.
+
+## Level one (`level-one.html`)
+The first real level: six places from the pool to the moon gate, 100 skeletons, everything from the Proving Ground, nine lanterns, 22 petals, five hidden places, a last stand in five waves that light the five moon stones, results. Map of the whole way: `looks/level-one-map.png`. Film: `work/level/level-one.mp4` (not in git). Controls as in the Proving Ground, without the rebuild button. Design, rules, where what is in the code, and checks: `docs/level-one.md`. Scenery: `src/level_art/README.md`.
+
+`level-one.html#demo` plays itself. In the console: `game.goto(5)` puts him at lantern 5 (0 to 8), `game.demo('stand')` shows one place.
+
+**To change it.** All of the level is in the tables at the top of `levels/level-one.js`: ground, water, things, skeletons, lanterns, petals, scenery. Afterwards `node level-test.cjs feet way toys`. Numbers of the last stand: `ONE_ARENA`. Who rises only when the others have fallen: `after` in `ONE_MONSTERS`. Who stands where and how things and skeletons meet: `AMONG` in `monsters.js`.

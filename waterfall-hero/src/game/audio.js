@@ -18,7 +18,7 @@ function makeSound(ctx) {
   const hallIR = buf(2.6, (d, c) => { let l = 0; for (let i = 0; i < d.length; i++) { const t = i / d.length; l += ((rnd() * 2 - 1) - l) * (.55 - .4 * t); d[i] = l * Math.pow(1 - t, 3.2) * (i < sr * .012 ? i / (sr * .012) : 1); } }, 2);
   const hall = ctx.createConvolver(); hall.buffer = hallIR; hall.connect(G(.9, master)); const music = G(1, master), sfx = G(1, master), amb = G(1, master), sendM = G(.32, hall), sendS = G(.16, hall); music.connect(sendM); sfx.connect(sendS);
   const echo = ctx.createDelay(1), fb = G(.44), echoIn = G(0), lp = F('lowpass', 1900, .5); echo.delayTime.value = .27; sfx.connect(echoIn); echoIn.connect(echo); echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(G(.7, master)); lp.connect(G(.25, hall));
-  let lastHit = -1; const blow = G(1.8, sfx);                                           // the hero's own sounds sit above the water and the tune
+  let lastHit = -1, lastRub = -1; const blow = G(1.8, sfx);                                           // the hero's own sounds sit above the water and the tune
   const loop = (b, to, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, rnd()); return s; };
   const pan = (v, to) => { if (!ctx.createStereoPanner) return to; const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(to); return p; };
 
@@ -57,8 +57,11 @@ function makeSound(ctx) {
   const drum = (t, v) => { const o = osc('sine', 92, t, .5, v, music, .004); o.frequency.exponentialRampToValueAtTime(44, t + .16); hiss(t, .05, v * .16, 'lowpass', 500, 200, .5, music); };
 
   /* one bar of the song; n = number of lit lanterns */
-  function bar(i, t, n) {
+  function bar(i, t, n, mood) {
     const c = CHORDS[i % 16], tune = TUNE[i % 16], up = c.slice(1);
+    if (mood === 3) {                                               // [one] in the cavern: a low breath, single drops of the tune like water on stone, no drum of its own
+      pad([c[1] - 12, c[2] - 12], t, BAR, .034, 420); osc('sine', hz(c[0]), t, 3.4, .11, music, .3); osc('triangle', hz(c[0] + 12), t, 2, .022, music, .2); tune.forEach(([b, d, m], k) => { if (k % 2 === 0) bell(m + 12, t + b * BEAT, .034, 2.8); else kal(m, t + b * BEAT, .022); }); if (n > 3) for (const [b, q] of [[1.5, 2], [3.5, 3]]) bell(up[q] + 24, t + b * BEAT, .012, 2.2); return;
+    }
     pad([c[1], c[2], c[3]], t, BAR, .021 + (n > 3 ? .004 : 0), 640 + n * 45);
     for (const [b, d, m] of tune) if (n < 5) felt(m, t + b * BEAT + rnd() * .008, d, .075); else { flute(m, t + b * BEAT, d, .06); if (n >= 8) bell(m + 12, t + b * BEAT, .016, 1.4); }
     if (n >= 5) { felt(c[2], t, 1, .034); felt(c[3], t + .03, 1, .034); felt(c[4], t + 2 * BEAT, 1, .028); }
@@ -75,8 +78,19 @@ function makeSound(ctx) {
   }
   // the bar clock, shared by the live player and the film
   const M = { next: 0, i: 0, end: 0 };
-  function musicUntil(limit, litAt) { while (M.next < limit) { bar(M.i, M.next, M.end ? 2 : litAt(M.next)); M.next += BAR; M.i++; } }
-  function musicStart(t) { M.next = t; M.i = 0; M.end = 0; }
+  function musicUntil(limit, litAt, feel) {
+    while (M.next < limit) { bar(M.i, M.next, M.end ? 2 : litAt(M.next), feel && !M.end ? feel(M.next).mood : 0); M.next += BAR; M.i++; }
+    if (feel && !M.end) for (let n = 16; n >= 0; n--) { const t = M.next - n * BEAT / 2; if (t > (M.beat || 0) + .01 && t < limit) { M.beat = t; const d = feel(t).drive || 0; if (d > .1) beat((16 - n) % 8, t, d); } }
+  }
+  /* [one] the drive of a fight, laid over the song on its own beat: d 0..1. First a pulse in the bass, then drums, then strings that run in sixteenths and a low horn for the last stand */
+  function beat(k, t, d) {
+    const c = chordAt(t + .01), lo = c[0] + 12; osc('triangle', hz(lo + (k === 3 || k === 6 ? 12 : 0)), t, .2, .05 + .07 * d, music, .004); osc('sawtooth', hz(lo), t, .12, .012 + .018 * d, music, .004); hiss(t, .03, .012 + .016 * d, 'highpass', 6200, 4800, .6, music, .001);
+    if (k === 0 || k === 3 || k === 6) drum(t, .14 + .2 * d); if (k === 2 || k === 6) { hiss(t, .1, .03 + .06 * d, 'bandpass', 1700, 900, .9, music, .001); osc('triangle', 196, t, .07, .05 * d, music, .001); }
+    if (d > .4) for (let q = 0; q < 2; q++) { const m = c[1 + (k * 2 + q) % 4] + 12 * ((k * 2 + q) % 3 === 0 ? 1 : 0); osc('sawtooth', hz(m), t + q * BEAT / 4, .1, .014 * d, strings, .006); osc('triangle', hz(m), t + q * BEAT / 4, .12, .02 * d, music, .006); } if (d > .4 && k === 7) { drum(t + BEAT / 4, .1 + .1 * d); drum(t, .09); }
+    if (d > .62 && (k === 0 || k === 4)) { const m = c[k ? 2 : 1] - 12; for (const e of [-6, 5]) osc('sawtooth', hz(m), t, 1, .05 * d, horn, .05, e); }
+  }
+  const strings = F('lowpass', 2300, .6, music), horn = F('lowpass', 620, .8, music);
+  function musicStart(t) { M.next = t; M.i = 0; M.end = 0; M.beat = 0; }
   const chordAt = t => { const k = Math.floor((t - M.next) / BAR); return CHORDS[(((M.i + k) % 16) + 16) % 16]; };
 
   // ---- things that happen ------------------------------------------------------------------------------------
@@ -101,6 +115,23 @@ function makeSound(ctx) {
     catch: (t, e) => { const p = pan((e.pan || 0), blow); hiss(t, .025, .15, 'bandpass', 2600, 1500, 1.2, p, .001); sink(180, 66, t, .09, .15, p); steel(1174.7, t, .055, 1.1, p); steel(1760, t + .02, .034, 1.3, p); steel(2349, t + .055, .018, 1.1, p); },      // his palm closes on the grip, and the steel rings
     hit: (t, e) => { const w = e.power || 1, p = pan(e.pan || 0, blow), v = (.8 + .22 * w) * (t - lastHit < .04 ? .45 : .9), r = .92 + rnd() * .16; sink(165 * r, 50, t, .09 + .05 * w, .1 * v, p); hiss(t, .022, .16 * v, 'highpass', 1700, 900, .6, p, .001); (bits[e.material] || bits.flesh)(t, v, r, p); lastHit = t; },
     break: (t, e) => { const p = pan(e.pan || 0, blow); sink(120, 38, t, .3, .16, p); for (let i = 0; i < 7; i++) (bits[e.material] || bits.stone)(t + .01 + i * .035 + rnd() * .03, .5 - i * .05, .8 + rnd() * .6, p); },
+    /* the ground slam: a short breath in, the steel sings at the top, a rush that falls, and the blow. A phone plays nothing below 200 Hz, so the deep tones have their octaves with them */
+    slamup: (t, e) => { hiss(t, .1, .17, 'bandpass', 620, 2100, 1.3, blow, .07); whoosh(t + .02, .16, .12, 500, 1900, 1); },
+    slamtop: (t, e) => { if (e.armed) { steel(1568, t, .05, .5); steel(2349, t + .02, .026, .6); } hiss(t, .03, .06, 'highpass', 4200, 3000, .7, blow, .001); },
+    slamdive: (t, e) => { const o = osc('triangle', 980, t, .24, .05, blow, .02); o.frequency.exponentialRampToValueAtTime(210, t + .2); hiss(t, .22, .15, 'bandpass', 3600, 620, 1.1, blow, .03); hiss(t, .2, .07, 'lowpass', 1400, 300, .7, blow, .05); },
+    slam: (t, e) => {
+      const k = Math.max(0, Math.min(1, ((e.power || 3) - 3) / 3)), v = .8 + .35 * k, L = .32 + .3 * k; sink(138 - 20 * k, 32, t, L * 1.3, .28 * v); sink(235, 62, t, .24 + .1 * k, .26 * v);
+      osc('triangle', 420 - 60 * k, t, .26 + .12 * k, .3 * v, blow, .002).frequency.exponentialRampToValueAtTime(104, t + .2); osc('triangle', 690, t, .12, .15 * v, blow, .001).frequency.exponentialRampToValueAtTime(190, t + .1);
+      hiss(t, .03, .34 * v, 'highpass', 1500, 800, .6, blow, .001); hiss(t, .2 + .16 * k, .5 * v, 'bandpass', 760, 230, .6, blow, .002); hiss(t, .16 + .2 * k, (.34 + .16 * k) * v, 'bandpass', 1500, 480, .7, blow, .002); osc('square', 470 - 70 * k, t, .16 + .1 * k, (.09 + .05 * k) * v, blow, .002).frequency.exponentialRampToValueAtTime(240, t + .14);      // the body of it, for small speakers
+      hiss(t + .02, L * 1.6, .3 * v, 'lowpass', 620, 130, .6, blow, .02);
+      if (e.armed) { steel(523, t + .008, .045 * v, .9); steel(1174, t + .008, .022, .5); } if (e.surface === 'water') { hiss(t, .5, .26, 'bandpass', 800, 1900, .7, blow, .01); for (let i = 0; i < 6; i++) plip(t + .08 + rnd() * .4, .035, 380 + rnd() * 500); }
+      const m = e.surface === 'wood' ? 'wood' : 'stone', n = 7 + Math.round(9 * k); bits[m](t, 1, .7, blow); for (let i = 0; i < n; i++) { const u = (i + rnd()) / n, q = t + .09 + u * u * (.55 + .5 * k); hiss(q, .016 + .03 * rnd(), (.13 - .09 * u) * v, 'bandpass', 420 + rnd() * 1500, 380, 2.6, blow, .001); if (i % 3 === 0) osc('triangle', 210 + rnd() * 260, q, .035, .045 * v, blow, .001); }      // rubble comes down
+    },
+    platbreak: (t, e) => { const p = pan(e.pan || 0, blow), m = e.kind === 'veil' ? 'water' : e.material; sink(200, 58, t, .17, .22, p); osc('triangle', 380, t, .12, .15, p, .001).frequency.exponentialRampToValueAtTime(130, t + .1); hiss(t, .1, .22, 'bandpass', 1200, 420, .8, p, .001); for (let i = 0; i < 8; i++) (bits[m] || bits.stone)(t + i * .022 + rnd() * .025, (.95 - i * .09) * (m === 'crystal' ? .6 : 1), .75 + rnd() * .6, p); if (m === 'leaf') for (let i = 0; i < 4; i++) bits.wood(t + i * .03, .6, .8 + rnd() * .5, p); },
+    rubble: (t, e) => { if (t - lastRub < .06) return; lastRub = t; (bits[e.material] || bits.stone)(t, .28 * (e.v || .5), .7 + rnd() * .6, pan(e.pan || 0, sfx)); },
+    platgrow: (t, e) => { const p = pan(e.pan || 0, sfx); if (e.material === 'crystal') [0, 2, 4].forEach((q, i) => kal(SCALE[q + 2] + 12, t + i * .12, .018, p)); else for (let i = 0; i < 5; i++) hiss(t + i * .11, .1, .022, 'bandpass', e.material === 'wood' ? 900 : 2600, 1500, 1, p, .03); },
+    platback: (t, e) => { const p = pan(e.pan || 0, sfx); if (e.material === 'wood') osc('triangle', 190, t, .08, .035, p, .002); else kal(SCALE[5], t, .02, p); },
+    slamsplash: (t, e) => { const v = .8 + .1 * (e.power || 3); sink(190, 44, t, .4, .28 * v); osc('triangle', 300, t, .2, .18 * v, blow, .002).frequency.exponentialRampToValueAtTime(90, t + .18); hiss(t, .55, .42 * v, 'bandpass', 620, 1700, .6, blow, .004); hiss(t + .05, .8, .2 * v, 'lowpass', 900, 200, .6, blow, .05); hiss(t + .3, .9, .09, 'highpass', 3000, 2000, .6, blow, .15); for (let i = 0; i < 12; i++) plip(t + .12 + rnd() * .8, .04, 300 + rnd() * 620); },
     turn: t => hiss(t, .1, .03, 'bandpass', 1500, 700, .8), bump: t => osc('sine', 130, t, .07, .05, sfx),
     splash: (t, e) => { const b = e.big; hiss(t, b ? .5 : .2, b ? .2 : .09, 'bandpass', b ? 700 : 1100, b ? 1500 : 2000, .7); if (b) hiss(t, .3, .16, 'lowpass', 400, 120, .7); for (let i = 0; i < (b ? 7 : 3); i++) plip(t + .05 + rnd() * (b ? .5 : .15), .03 + rnd() * .025, 380 + rnd() * 500); },
     lost: t => [71, 67, 64].forEach((m, i) => felt(m, t + .15 + i * .14, .4, .06, sfx)), respawn: t => [64, 67, 71, 76].forEach((m, i) => kal(m, t + i * .07, .05, sfx)),
@@ -112,7 +143,16 @@ function makeSound(ctx) {
     lilysink: t => { for (let i = 0; i < 4; i++) plip(t + i * .09, .035, 300 + i * 40); }, lilyback: t => plip(t, .03, 420),
     ribbit: (t, e) => { for (let k = 0; k < 2; k++) for (let i = 0; i < 5; i++) hiss(t + k * .2 + i * .022, .018, .05 * (e.v || .5), 'bandpass', 620 + k * 90, 540, 9); }, plip: (t, e) => { hiss(t, .1, .04 * (e.v || .5), 'bandpass', 1300, 2000, 1); plip(t + .02, .045 * (e.v || .5), 480); }, drip: (t, e) => plip(t, .05 * (.4 + (e.v || 0)), 900 + rnd() * 700),
     hoot: (t, e) => { for (const [d, l] of [[0, .22], [.34, .12], [.52, .4]]) { const o = osc('sine', 392, t + d, l * 1.4, .03 * (e.v || .5), sfx, .05); o.frequency.linearRampToValueAtTime(352, t + d + l); } },
-    gate: t => { hiss(t + .5, 1.7, .22, 'lowpass', 130, 90, .8, sfx, .3); for (let i = 0; i < 9; i++) bell(SCALE[i], t + 1 + i * .11, .035, 1.2, sfx); for (let i = 0; i < 34; i++) kal(SCALE[(i * 3) % 7 + Math.min(4, i >> 3)] + 12, t + 3.1 + i * .075, .013, sfx); M.next = finale(t + 2.0); M.i = 8; M.end = 1; },
+    /* [one] the last stand: the ground growls and a horn calls, a wave is over, things come back, the gate opens */
+    heal: t => { const c = chordAt(t); [c[1], c[2], c[3], c[1] + 12].forEach((m, i) => { bell(m + 12, t + i * .06, .05, 1.8, sfx); kal(m + 24, t + .03 + i * .06, .02, sfx); }); },
+    wavestart: (t, e) => { hiss(t, 1.1, .3, 'lowpass', 240, 110, .7, blow, .2); for (let i = 0; i < 5; i++) { sink(120, 46, t + i * .13, .2, .07 + .03 * i); osc('triangle', 230, t + i * .13, .08, .03 + .015 * i, blow, .001); } const c = chordAt(t); for (const [m, d, l] of [[c[0] + 12, .1, .5], [c[0] + 19, .55, 1.3]]) for (const q of [-7, 0, 6]) osc('sawtooth', hz(m), t + d, l, .05, horn, .07, q); },
+    /* a moon lights up on its stone: a soft swell, then a run of bells that climbs one step higher with every wave won */
+    waveend: (t, e) => { const c = chordAt(t), n = e.n || 0, run = [c[1], c[2], c[3], c[4], c[2] + 12, c[3] + 12, c[4] + 12, c[1] + 24].slice(0, 4 + n).map(m => m > 82 ? m - 12 : m); hiss(t, .9, .05, 'bandpass', 500, 2600, .8, sfx, .35); osc('sine', hz(c[0] + 12), t + .2, 2.2, .1, sfx, .08); run.forEach((m, i) => { bell(m + 12, t + .22 + i * .075, .055, 2.4, sfx); kal(m, t + .22 + i * .075, .035, sfx); }); },
+    ambush: (t, e) => { const p = pan(e.pan || 0, blow); hiss(t, .45, .2, 'lowpass', 420, 160, .7, p, .08); osc('triangle', 210, t, .22, .05, p, .02).frequency.exponentialRampToValueAtTime(120, t + .2); for (let i = 0; i < 4; i++) hiss(t + .05 + i * .07, .03, .07, 'bandpass', 900 + 200 * i, 600, 1.6, p, .001); }, supply: t => { for (let i = 0; i < 4; i++) kal(SCALE[3 + i * 2] + 12, t + i * .05 + rnd() * .03, .018, sfx); hiss(t, .5, .03, 'bandpass', 900, 2400, 1, sfx, .15); },
+    gateopen: t => { hiss(t + .4, 2, .3, 'lowpass', 190, 120, .8, blow, .4); for (let i = 0; i < 7; i++) { hiss(t + .9 + i * .24, .07, .1, 'bandpass', 620, 300, 1.4, blow, .002); sink(170, 70, t + .9 + i * .24, .1, .08); } for (let i = 0; i < 9; i++) bell(SCALE[i], t + 1.1 + i * .13, .05, 1.8, sfx); for (let i = 0; i < 22; i++) kal(SCALE[(i * 3) % 7 + Math.min(4, i >> 3)] + 12, t + 2.3 + i * .06, .014, sfx); },
+    bonegone: (t, e) => { const p = pan(e.pan || 0, blow); hiss(t, .5, .24, 'bandpass', 720, 1600, .7, p); hiss(t, .3, .16, 'lowpass', 420, 130, .7, p); for (let i = 0; i < 6; i++) plip(t + .06 + rnd() * .5, .035, 340 + rnd() * 460); }, monland: (t, e) => { const p = pan(e.pan || 0, sfx); sink(150, 60, t, .1, .1, p); (bits.bone || bits.wood)(t, .5, .9, p); },
+    boneburn: (t, e) => { const p = pan(e.pan || 0, blow); hiss(t, .6, .14, 'bandpass', 900, 3200, .8, p, .04); for (let i = 0; i < 7; i++) hiss(t + .05 + i * .06 + rnd() * .03, .012, .09, 'bandpass', 1800 + rnd() * 2200, 1500, 2, p, .001); }, shield: (t, e) => { const p = pan(e.pan || 0, blow); sink(190, 80, t, .09, .12, p); (bits[e.material] || bits.stone)(t, 1, 1, p); },
+    gate: (t, e) => { if (e && e.how === 'open') { M.next = finale(t + .25); M.i = 8; M.end = 1; for (let i = 0; i < 20; i++) kal(SCALE[(i * 3) % 7 + Math.min(4, i >> 3)] + 12, t + 1 + i * .08, .013, sfx); return; } hiss(t + .5, 1.7, .22, 'lowpass', 130, 90, .8, sfx, .3); for (let i = 0; i < 9; i++) bell(SCALE[i], t + 1 + i * .11, .035, 1.2, sfx); for (let i = 0; i < 34; i++) kal(SCALE[(i * 3) % 7 + Math.min(4, i >> 3)] + 12, t + 3.1 + i * .075, .013, sfx); M.next = finale(t + 2.0); M.i = 8; M.end = 1; },
     results: t => [67, 71, 74, 79].forEach((m, i) => bell(m, t + i * .09, .04, 2.2, sfx)), start: t => [64, 71, 76].forEach((m, i) => bell(m, t + i * .1, .05, 2.4, sfx)), tap: t => kal(79, t, .04, sfx)
   };
   if (typeof monsterSounds !== 'undefined') monsterSounds({ ctx, on, bits, white, sfx, blow, pan, osc, hiss, whoosh, sink, steel, kal, bell, felt, plip, F, hz, rnd, chordAt });      // [monsters] bones, bow, arrow, the hero hurt: monsters-sound.js

@@ -3,12 +3,12 @@ Names, anchors and the meaning of every table are written down in ../../docs/mon
 Every move is drawn twice: lit for one who faces right, and lit from the other side for the mirrored one (names ending in _l)."""
 import sys,os,json
 sys.dont_write_bytecode=True
-from rise import *
+from broken import *
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); A=os.path.join(HERE,'../../assets/'); WK=os.path.join(HERE,'../../work/monsters/'); os.makedirs(WK,exist_ok=True); W=512
-KINDS=['skull','jaw','ribs','spine','pelvis','uparm','loarm','hand','thigh','shin','foot','sword','bow','arrow']; STEPS={k:16 if k in LONG or k in WEAPON else 8 for k in KINDS}
+KINDS=['skull','jaw','ribs','spine','pelvis','uparm','loarm','hand','thigh','shin','foot','sword','bow','arrow','skull2','ribs2','rib']; STEPS={k:16 if k in LONG or k in WEAPON else 8 for k in KINDS}
 MID=dict(sword=8.2,bow=-1.4)                                        # the middle of a weapon, seen from the hand
-pics={}; J=dict(first=320,colours=C,ramps=R,kinds=KINDS,steps=STEPS,sprites={},ms={},loop=[],px={},marks={},bones={},hand={},at={},rest={},half={})
+pics={}; J=dict(first=320,colours=C,ramps=R,kinds=KINDS,steps=STEPS,sprites={},ms={},loop=[],px={},marks={},bones={},lost={},hand={},at={},rest={},half={})
 def crop(c): y,x=np.nonzero(c!=E); return c[y.min():y.max()+1,x.min():x.max()+1],x.min(),y.min()
 def add_(name,c,at=(GX,GY-1)):
     if (c[:,0]!=E).any() or (c[:,-1]!=E).any() or (c[0]!=E).any(): raise SystemExit(name+' is cut off')
@@ -29,14 +29,15 @@ for n,fr in MOVES.items():
         LIGHT[0]=l
         for _,it in fr: add_(nm+side,draw(it,n[0]))
     LIGHT[0]=1; J['bones'][nm]=[bones(it) for _,it in fr]
+    if n in LOST: J['lost'][nm]=[bones(it) for it in LOST[n]]      # what flies off at the first hit
     if n in LOOP: J['loop'].append(nm)
     if n in PX: J['px'][nm]=PX[n]
     if n in MARK: J['marks'][nm]=MARK[n]
     if n in META: J['hand'][nm]=[[rnd(m['wn' if n[0]=='s' else 'wf'][0]-GX),rnd(m['wn' if n[0]=='s' else 'wf'][1]-GY+1),round((p['sw'] if n[0]=='s' else p['bow'][0])%360)] for m,p in META[n]]
 for suf in ('','_u','_d'):                                          # where the arrow is when it leaves: as at full draw, but with the string forward
-    q=[i for i in MOVES['b_draw'+suf][1][1] if i['k']=='arrow'][-1]; J['at']['skel_b_loose'+suf]=[rnd(q['x']-GX),rnd(q['y']-GY+1),round(q['a'],1)]
+    q=[i for i in MOVES['b_draw'+suf][1][1] if i['k']=='arrow'][-1]; J['at']['skel_b_loose'+suf]=J['at']['skel_b2_loose'+suf]=[rnd(q['x']-GX),rnd(q['y']-GY+1),round(q['a'],1)]
 # ---- loose bones, each in all its turning steps --------------------------------------------------------------------------------------------
-FLAT=dict(skull=[0,2,4,6],jaw=[0,4],ribs=[0,4],spine=[2,6],pelvis=[0,4],uparm=[0,8],loarm=[0,8],hand=[0,2,4,6],thigh=[0,8],shin=[0,8],foot=[0,4],sword=[0,8],bow=[4,12],arrow=[0,8])
+FLAT=dict(skull=[0,2,4,6],jaw=[0,4],ribs=[0,4],spine=[2,6],pelvis=[0,4],uparm=[0,8],loarm=[0,8],hand=[0,2,4,6],thigh=[0,8],shin=[0,8],foot=[0,4],sword=[0,8],bow=[4,12],arrow=[0,8],skull2=[0,2,4,6],ribs2=[0,4],rib=[0,4])
 for w in 'sb':
     for k in KINDS:
         if k=='sword' and w=='b' or k in('bow','arrow') and w=='s': continue

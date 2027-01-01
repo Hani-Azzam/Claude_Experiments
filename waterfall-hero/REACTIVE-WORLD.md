@@ -36,6 +36,12 @@ He is overpowered: he can lift everything that is marked movable. Weight changes
 One screen-sized station after another from left to right, about 2400 to 3000 x 320 px, in the same moonlit world and style as the river level. Each station introduces one kind of thing with plenty to break, then the last part puts everything together. No enemies, no goal pressure. Nothing may trap the hero, whatever he breaks or stacks. A RESET button (and key R) rebuilds everything at once; falling in deep water puts him back close by.
 Built from separate pieces, not one painted picture, so real levels can be made from the same kit.
 
+## The ground slam
+Stone slabs, hanging wood, bridge boards, beams, logs, the stone shelf and soft ground give way and he goes on to the next ground. Small rocks burst, a huge one holds a jump and bursts from high up. Mushrooms throw him up. The wave makes loose things hop, breaks jars close by, shakes hanging crystals down and runs along ropes and water; rooted rocks and trees only tremble. Rules: `slamOn`, `hop` and `hit` in `things.js`.
+
+## With monsters (level one)
+`floor`, `stops`, `bear`, `burns` and `again` in `things.js` are what others than the hero need: ground under their feet, hard things in the way, their weight, fire, and making a stretch of the level whole again. Every thing remembers its line in the level (`of`).
+
 ## Files
 | File | What |
 |---|---|

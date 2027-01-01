@@ -10,6 +10,12 @@ Built on the "Down the Moonlit River" level. This folder is a copy of it; `moonl
 - Basic move: sword swings with a visible, audible swoosh.
 - Special 1, blade throw (the user's words): "he throws the blade and it flys straight until it exists the screen then it comes back from the other side of the screen". The blade leaves one edge, re-enters from the OPPOSITE edge still travelling the same way, and reaches his hand from behind. It hits everything in its path on both passes and goes through rock. The user: "the sword doesnt spin, it flys straight like an arrow". So it never spins: level, point first, on both passes.
 - While the blade is away he cannot hit. The user decided: "No punches".
+- Ground slam (the user's words): "Add a ground slam attack to the hero. They can jump high then smash downward, if there is a platform, it breaks."
+  - No new button, the user likes the buttons as they are: a second press of JUMP while in the air (also Down or S on a keyboard, down on the gamepad). He rises a little, hangs for a blink with the sword raised point down in both hands, then dives straight down, much faster than falling, and lands on one knee with the sword driven into the ground.
+  - A press of jump shortly before landing stays what it is now, an early press for the next jump, and never becomes a slam. The same for a jump pressed a bit too late at an edge: it does nothing.
+  - Hit contract: `move: 'slam'`, one box under him while he dives, one on impact (`slamwave`: low and wide, both ways, weaker with distance). Higher fall, stronger hit.
+  - Every platform he comes down on breaks and he crashes on through to the next ground. Solid ground only cracks. Nothing hurts him during the dive itself (0.1 s).
+- The user decided: he keeps 10 health.
 - More specials will come. The code keeps them in one list, one entry each.
 
 - Look: **B, the champion of the games** (`looks/look-b.png`), chosen by the user: "B looks best, but his idle pose looks weird. Make him better overall." Final art: `src/hero_art/` (`hero.py` the man, `moves.py` every pose, `python3 make.py poses` writes `assets/hero.png`, `hero.json` and his lines of `POSES`, 20 s). Final picture: `looks/hero-final.png` (`b2.png` and `b2.gif` are an earlier state with another stance). How to change him or add a move: `README.md`.
@@ -19,12 +25,12 @@ Built on the "Down the Moonlit River" level. This folder is a copy of it; `moonl
 - Foreground never hides him for long: falling water parts round him, leaves thin out after 0.2 s (`before` and `after` in `hero-view.js`).
 
 ## Rules of the simulation
-`src/game/sim.js` is deterministic, 120 steps a second, no drawing or sound. Input bits: 1 left, 2 right, 4 jump, 8 attack, 16 special, 32 grab.
+`src/game/sim.js` is deterministic, 120 steps a second, no drawing or sound. Input bits: 1 left, 2 right, 4 jump, 8 attack, 16 special, 32 grab, 64 down.
 
 ## How a hit works (the contract between teams)
 The hero never knows what he hits. Each step the simulation gathers active hit boxes:
 
-    { id, from: 'hero', move: 'swing1' | 'swing2' | 'swing3' | 'air' | 'blade', x0, y0, x1, y1, dir: -1 | 1, power: number, pass: 0 | 1 }
+    { id, from: 'hero', move: 'swing1' | 'swing2' | 'swing3' | 'air' | 'blade' | 'slam' | 'slamwave', x0, y0, x1, y1, dir: -1 | 1, power: number, pass: 0 | 1 }
 
 and offers each to everything registered with `sim.addTarget(target)`:
 
@@ -45,6 +51,7 @@ and offers each to everything registered with `sim.addTarget(target)`:
 |---|---|
 | Hero | `hero-sim.js` (moves, specials table `SPECIALS`, poses and hand positions `POSES`), `hero-view.js` (state to sprite, cape, swoosh, blade, sparks), hero sprites, hero sounds |
 | Monsters | see `MONSTERS.md`; files `monsters.js`, `monsters-view.js`, `levels/monster-test.js` |
+| Level one (all together) | see `docs/level-one.md`; files `levels/level-one.js`, `levels/champion.js`, `stand.js`, places marked `[one]` |
 | Reactive world | see `REACTIVE-WORLD.md`; files `bodies.js`, `things.js`, `grab.js`, `things-view.js`, `levels/` |
 | Feel and sound | not started |
 
@@ -58,8 +65,9 @@ True pixel art on one grid, indexed colours, moon light from the upper left, no 
 | Swings | swing1, swing2 power 1, swing3 power 3, air power 2; next hit after 0.17 s, 0.17 s, 0.34 s; running or jumping ends the follow-through |
 | Reach | the hit box is as large as the drawn swoosh: 41 px in front of his feet and 56 px high (finisher 51 and 63 px), 10 to 16 px behind him; air swing 36 to 38 px on both sides, 58 px up, 15 px below his feet |
 | Blade | power 2 on each pass, 34 x 20 px, always level, one round in 0.7 to 0.8 s upright and sideways |
-| Keys | arrows or A/D run; Space, Up, W or Z jump; J or X attack; K or C special; P or Esc pause; M sound |
+| Ground slam | 12 px up, 0.19 s to the dive, 1040 px a second down (a fall: 560); strength 3 to 6, one more for every 50 px; the wave reaches 42 to 93 px and has 0.62 to 0.2 of the strength; jump or sword free him 0.09 s after the blow, running after 0.2 s |
+| Keys | arrows or A/D run; Space, Up, W or Z jump; the same again in the air, or Down or S: ground slam; J or X attack; K or C special; P or Esc pause; M sound |
 | Gamepad | A jump, X or right shoulder attack, B or Y special, Start pause |
 
 ## Checks (in `src/game`)
-`node moves.cjs` sword and blade in every awkward case, 10 s. `node hops.cjs` every jump over water, 1 min. `node plan.cjs` new automatic run, 1 min (needed after every change of movement or level). `node build.cjs`, then `node test.cjs [folder]` in a real browser, 4 min. `python3 checker.py` in `src` proves that the level can be finished from everywhere, 2.5 min.
+`node moves.cjs` sword and blade in every awkward case, 10 s. `node slam-river.cjs` the ground slam from every platform, 30 s. `node hops.cjs` every jump over water, 1 min. `node plan.cjs` new automatic run, 1 min (needed after every change of movement or level). `node build.cjs`, then `node test.cjs [folder]` in a real browser, 4 min. `python3 checker.py` in `src` proves that the level can be finished from everywhere, 2.5 min.

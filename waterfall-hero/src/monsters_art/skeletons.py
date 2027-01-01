@@ -33,10 +33,10 @@ def draw(items,who,keep=True,finish=True):
             nm=b['pel'] if k=='pelvis' else f'{who}_{k}' if f'{who}_{k}' in UP else k
             if k in('hand','foot') and 'pic' in q: a=chars(q['pic'])
             else:
-                a=blob(f'{who}_front' if q.get('front') else nm,q.get('st',0))
+                a=blob(f'{who}_front'+k[5:] if q.get('front') else nm,q.get('st',0))
                 if q.get('flip'): a=a[:,::-1]
                 if q.get('open'): m=a.shape[1]//2+1; n=q['open']; a=np.concatenate([a[:,:m],np.full((a.shape[0],n),'.'),a[:,m:]],1)
-            a,dx=shear(a,q.get('sh',0)); pic,ho=tone(a,b['ramp'],far,flat=.55 if k=='ribs' else .25 if k in('hand','foot') else 0,bias=q.get('bias',0)+(.1 if k=='skull' else 0)); eye=q.get('eye',0)
+            a,dx=shear(a,q.get('sh',0)); pic,ho=tone(a,b['ramp'],far,flat=.55 if k[:4]=='ribs' else .25 if k in('hand','foot') else 0,bias=q.get('bias',0)+(.1 if k[:5]=='skull' else 0)); eye=q.get('eye',0)
             pic[pic==250]=col(b['eye'],eye-1) if eye else OUT
             stampc(l,h,pic,ho,rnd(q['x']-(a.shape[1]-abs(q.get('sh',0))-1)/2)+dx,rnd(q['y']-(a.shape[0]-1)/2))
         g=q.get('g')

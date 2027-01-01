@@ -31,7 +31,7 @@ function distanceMap(GRID, W, H) {
   return out;
 }
 
-function makeBodies(GRID, W, H) {
+function makeBodies(GRID, W, H, most = MAX_BODIES, ropesMost = MAX_ROPES) {      // most: a long level needs more room than the Proving Ground
   const DTB = 1 / 120, SDF = distanceMap(GRID, W, H);
   const P = { b: [], ropes: [], links: [], pools: [], falls: [], seq: 0, rng: 4321, tick: 0, warm: [] };
   const on = { impact: null, splash: null, load: null };                 // called back by things.js
@@ -52,9 +52,9 @@ function makeBodies(GRID, W, H) {
   function weigh(b, den) { const area = b.r ? Math.PI * b.r * b.r : 4 * b.hw * b.hh; b.area = area; b.m = Math.max(12, area * den); b.i = b.r ? b.m * b.r * b.r * .5 : b.m * (b.hw * b.hw + b.hh * b.hh) / 3; }
   /* one literal for all of them: every body has the same fields in the same order, which keeps the engine fast */
   const blank = () => ({ on: 1, n: 0, seq: 0, kind: '', sp: '', v: 0, mat: 'stone', mode: 1, x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, hw: 4, hh: 4, r: 0, den: 0, m: 1, i: 1, area: 1, mass: 0, upright: 0, ghost: 0, zz: 0, rest: 0, touch: 0, onBody: 0, ok: false, pace: 999, wetness: 0, sunk: 0, was: 0, skips: 0, fly: 0, c: 1, s: 0, x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, cy: 0, pass: 0, slip: 0, springy: 0,
-    hp: 1, crack: 0, state: 0, piece: 0, dip: 0, dipv: 0, bend: 0, bendv: 0, ring: 0, ringV: 0, burn: 0, heat: 0, char: 0, burning: 0, wob: 0, wobv: 0, noId: 0, tid: 0, hurled: 0, mine: 0, bonk: 0, quiet: 0, age: 0, die: 0, base: 0, mount: -1, drop: 0, deep: 0, ax: 0, ay: 0, inside: 0, brushed: 0, lean: 0, strain: 0, flash: 0, lampless: 0, oil: 0, born: 0, beam: -1, hx: -999 });
+    hp: 1, crack: 0, state: 0, piece: 0, dip: 0, dipv: 0, bend: 0, bendv: 0, ring: 0, ringV: 0, burn: 0, heat: 0, char: 0, burning: 0, wob: 0, wobv: 0, noId: 0, tid: 0, hurled: 0, mine: 0, bonk: 0, quiet: 0, age: 0, die: 0, base: 0, mount: -1, drop: 0, deep: 0, ax: 0, ay: 0, inside: 0, brushed: 0, lean: 0, strain: 0, flash: 0, lampless: 0, oil: 0, born: 0, beam: -1, hx: -999, of: -1, tough: 1 });      // of: which entry of the level it came from
   function add(o) {
-    let i = P.b.findIndex(b => !b.on); if (i < 0) { if (P.b.length < MAX_BODIES) { i = P.b.length; P.b.push(null); } else { i = -1; for (let k = 0; k < P.b.length; k++) if (P.b[k].piece && (i < 0 || P.b[k].seq < P.b[i].seq)) i = k; if (i < 0) return null; remove(P.b[i]); } }
+    let i = P.b.findIndex(b => !b.on); if (i < 0) { if (P.b.length < most) { i = P.b.length; P.b.push(null); } else { i = -1; for (let k = 0; k < P.b.length; k++) if (P.b[k].piece && (i < 0 || P.b[k].seq < P.b[i].seq)) i = k; if (i < 0) return null; remove(P.b[i]); } }
     const b = Object.assign(blank(), { n: i, seq: ++P.seq }, o);
     weigh(b, b.den || MATERIALS[b.mat].den); if (b.mass) { b.i *= b.mass / b.m; b.m = b.mass; } edges(b); P.b[i] = b; return b;
   }
@@ -111,7 +111,7 @@ function makeBodies(GRID, W, H) {
       if (hi > -1e9) { const bot = b.y1; contact(b, null, 0, -1, lo, ly, Math.max(0, Math.min(5, bot - ly)), key + 6); if (hi - lo > 2) contact(b, null, 0, -1, hi, hy, Math.max(0, Math.min(5, bot - hy)), key + 7); }
     }
   }
-  const key2 = (a, b) => (a.n * 256 + b.n + 65536 * 32) * 8;
+  const key2 = (a, b) => (a.n * 1024 + b.n + 65536 * 1024) * 8;
   function ballBall(a, b) { const dx = a.x - b.x, dy = a.y - b.y, r = a.r + b.r, q = dx * dx + dy * dy; if (q >= r * r) return; const d = Math.sqrt(q) || .01, nx = q < 1e-9 ? 0 : dx / d, ny = q < 1e-9 ? -1 : dy / d; contact(a, b, nx, ny, b.x + nx * b.r, b.y + ny * b.r, r - d, key2(a, b)); }
   function ballBox(a, b) {                                               // a ball, b box
     const dx = a.x - b.x, dy = a.y - b.y, u = dx * b.c + dy * b.s, v = -dx * b.s + dy * b.c, cu = Math.max(-b.hw, Math.min(b.hw, u)), cv = Math.max(-b.hh, Math.min(b.hh, v)); let nu = u - cu, nv = v - cv, q = nu * nu + nv * nv, dep;
@@ -136,7 +136,7 @@ function makeBodies(GRID, W, H) {
 
   /* ---- ropes, chains, vines and bridges: rows of points. A and B are the ends: t 0 loose, 1 tied to the world, 2 tied to a body ---- */
   function addRope(o) {
-    let i = P.ropes.findIndex(r => !r.on); if (i < 0) { if (P.ropes.length >= MAX_ROPES) return null; i = P.ropes.length; P.ropes.push(null); }
+    let i = P.ropes.findIndex(r => !r.on); if (i < 0) { if (P.ropes.length >= ropesMost) return null; i = P.ropes.length; P.ropes.push(null); }
     const r = Object.assign({ on: 1, n: i, kind: 'rope', X: [], Y: [], OX: [], OY: [], len: 6, A: { t: 0 }, B: { t: 0 }, link: -1, planks: null, heat: [], fire: [], char: [], t: 0, wob: 0 }, o);
     for (let k = 0; k < r.X.length - 1; k++) { r.heat[k] = r.heat[k] || 0; r.fire[k] = r.fire[k] || 0; r.char[k] = r.char[k] || 0; } if (!r.OX.length) { r.OX = r.X.slice(); r.OY = r.Y.slice(); } return P.ropes[i] = r;
   }
@@ -161,7 +161,7 @@ function makeBodies(GRID, W, H) {
   function shake(r, x, y, jx, jy, R = 14) { stir(r); for (let i = 0; i < r.X.length; i++) { const d = Math.abs(r.X[i] - x) + Math.abs(r.Y[i] - y); if (d < R) { const k = 1 - d / R; r.OX[i] -= jx * k * DTB; r.OY[i] -= jy * k * DTB; } } }
   /* cut between point i and i + 1 -> the two parts */
   function cutRope(r, i) {
-    const take = (a, b) => ({ kind: r.kind, len: r.len, X: r.X.slice(a, b), Y: r.Y.slice(a, b), OX: r.OX.slice(a, b), OY: r.OY.slice(a, b), heat: r.heat.slice(a, b - 1), fire: r.fire.slice(a, b - 1), char: r.char.slice(a, b - 1), planks: r.planks ? r.planks.slice(a, b - 1) : null, cut: 1, v: r.v });
+    const take = (a, b) => ({ kind: r.kind, len: r.len, X: r.X.slice(a, b), Y: r.Y.slice(a, b), OX: r.OX.slice(a, b), OY: r.OY.slice(a, b), heat: r.heat.slice(a, b - 1), fire: r.fire.slice(a, b - 1), char: r.char.slice(a, b - 1), planks: r.planks ? r.planks.slice(a, b - 1).map(p => Object.assign({}, p)) : null, cut: 1, v: r.v });
     const n = r.X.length, a = take(0, i + 1), b = take(i + 1, n); a.A = r.A; a.B = { t: 0 }; b.A = { t: 0 }; b.B = r.B; if (r.link >= 0) { P.links[r.link].on = 0; const q = P.links[r.link]; if (P.b[q.b].on) wake(P.b[q.b]); }
     r.on = 0; const out = []; for (const q of [a, b]) if (q.X.length > 1 && (q.A.t || q.B.t || q.planks)) out.push(addRope(q)); return out;
   }
@@ -229,11 +229,12 @@ function makeBodies(GRID, W, H) {
   }
   function step() {
     P.tick++; const B = P.b; list.length = 0; nc = 0;
+    let from = 1e9, to = -1e9; for (const b of B) if (b.on && b.mode === 1 && !b.zz) { const far = 130 + Math.max(b.hw || 0, b.hh || 0, b.r || 0) + Math.abs(b.vx) * .1; from = Math.min(from, b.x - far); to = Math.max(to, b.x + far); }      // what sleeps or stands fast matters only where something moves
     for (const b of B) {
-      if (!b.on || b.mode !== 1) continue; if (b.zz) { list.push(b); continue; }
+      if (!b.on || b.mode !== 1) continue; if (b.zz) { if (b.x1 > from && b.x0 < to) list.push(b); continue; }
       b.touch = 0; if (b.fly > 0) b.fly -= DTB; if (b.wetness > 0) b.wetness -= DTB; b.vy += BODY_G * (b.fly > 0 ? .4 : 1) * DTB; swim(b); list.push(b);
     }
-    for (const b of B) if (b.on && b.mode === 2 && (!b.ghost || b.deep)) list.push(b);      // a rock in the ground is as hard as a loose one
+    for (const b of B) if (b.on && b.mode === 2 && (!b.ghost || b.deep) && b.x1 > from && b.x0 < to) list.push(b);      // a rock in the ground is as hard as a loose one
     for (const b of list) edges(b); list.sort((p, q) => p.x0 - q.x0 || p.n - q.n);
     for (const b of list) if (b.mode === 1 && !b.zz) { ground(b); for (const r of P.ropes) if (r.on && r.planks && b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 - 4 && b.y0 < r.y1) onBridge(b, r); }
     for (let i = 0; i < list.length; i++) { const a = list[i]; for (let k = i + 1; k < list.length; k++) { const b = list[k]; if (b.x0 > a.x1) break; if (a.y0 > b.y1 || a.y1 < b.y0 || (heavy(a) && heavy(b)) || (a.pass && a.pass === b.pass)) continue; const n0 = nc; pair(a, b); if (nc > n0) { touched(C[n0]); } } }

@@ -12,14 +12,14 @@ const HANDS = {
 /* where the under side of the thing rests, for each frame of his poses (from the feet, facing right; the poses are in hero-sim.js) */
 const HOLD = {
   lift: [[9, -12], [7, -24], [1, -33]], carry_idle: [[0, -34], [0, -34], [0, -35], [0, -34]], carry_run: [[1, -34], [1, -33], [1, -34], [1, -36], [1, -34], [1, -33], [1, -34], [1, -36]],
-  carry_jump: [[0, -37]], carry_fall: [[0, -37]], hurl: [[-7, -34], [12, -27], [12, -16]], set_down: [[6, -27], [9, -8], [7, -10]], bash: [[-4, -36], [10, -28], [13, -8], [4, -14]]
+  carry_jump: [[0, -37]], carry_fall: [[0, -37]], carry_slam_up: [[0, -37], [-1, -39]], carry_slam_dive: [[10, -16], [10, -16]], carry_slam_hit: [[13, -8], [13, -8], [4, -14]], hurl: [[-7, -34], [12, -27], [12, -16]], set_down: [[6, -27], [9, -8], [7, -10]], bash: [[-4, -36], [10, -28], [13, -8], [4, -14]]
 };
 const LONG = { trunk: 1, pulled: 1, burnt: 1, post: 1, log: 1, logend: 1, stick: 1, board: 0 };      // swung like a club, held at one end
 
 function makeGrab({ S, LV, sim, world, ev }) {
   const { Y, P } = world, HALF = LV.physics.body_w / 2, BH = LV.physics.body_h, STEP = 1 / 120, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = u => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
   const weightOf = b => clamp(Math.sqrt(b.m / 2200), .08, 1), held = () => S.grab.b >= 0 ? P.b[S.grab.b] : null;
-  function reset() { S.grab = { at: 'free', t: 0, b: -1, w: 0, dur: 0, cand: -1, press: 0, down: 0, prev: 0, lock: 0, want: 0, sx: 0, sy: 0, sa: 0, ox: 0, oy: -40, a: 0, id: 0, hitting: 0, from: '', tx: 0, ty: 0, ta: 0, lx: 0, ly: 0, look: 0, done: 0, show: '', showT: 0, queue: 0, queueT: 0 }; }
+  function reset() { S.grab = { at: 'free', t: 0, b: -1, w: 0, dur: 0, cand: -1, press: 0, down: 0, prev: 0, lock: 0, want: 0, sx: 0, sy: 0, sa: 0, ox: 0, oy: -40, a: 0, id: 0, hitting: 0, from: '', tx: 0, ty: 0, ta: 0, lx: 0, ly: 0, look: 0, done: 0, guard: 0, gdir: 1, show: '', showT: 0, queue: 0, queueT: 0 }; }
   reset();
 
   /* ---- which thing: in front first, then beside, then above, then what he stands on ---- */
@@ -33,7 +33,7 @@ function makeGrab({ S, LV, sim, world, ev }) {
 
   /* ---- taking hold ---- */
   function begin(b) {
-    const G = S.grab, w = weightOf(b), fixed = b.mode === 2 || world.linked(b); S.act = null; S.catchT = 9; G.b = b.n; G.w = w; G.t = 0; G.down = 0; G.queueT = 0; G.sx = b.x - S.x; G.sy = b.y - S.y; G.sa = b.a; if (b.x !== S.x && G.from !== 'under' && Math.abs(b.x - S.x) > 4) S.face = b.x > S.x ? 1 : -1;
+    const G = S.grab, w = weightOf(b), fixed = b.mode === 2 || world.linked(b); S.act = null; S.catchT = 9; G.b = b.n; G.w = w; G.t = 0; G.down = 0; G.queueT = 0; G.sx = b.x - S.x; G.sy = b.y - S.y; G.sa = b.a; S.slam.at = ''; if (b.x !== S.x && G.from !== 'under' && Math.abs(b.x - S.x) > 4) S.face = b.x > S.x ? 1 : -1;
     G.at = fixed ? 'pull' : 'lift'; G.dur = fixed ? HANDS.ROOT + HANDS.ROOT_W * w : HANDS.LOOSE + HANDS.LOOSE_W * w + HANDS.LIFT; if (fixed) ev('strain', { x: b.x, y: b.base || b.y1, w, kind: b.kind, from: G.from, n: b.n }); else seize(b);
   }
   function seize(b) {                                                    // from now on it is in his hands
@@ -63,14 +63,16 @@ function makeGrab({ S, LV, sim, world, ev }) {
     if (press & GRAB) G.press = .14; else if (G.press > 0) G.press -= STEP;
     if (G.at === 'free') {
       if (--G.look <= 0 || (press & GRAB)) { G.look = 5; G.cand = choose(); } const busy = S.act && MOVES[S.act] && S.actT < MOVES[S.act].wind + MOVES[S.act].hit;
-      if (G.press > 0 && !busy) { if (G.cand >= 0 && can(P.b[G.cand])) { G.press = 0; begin(P.b[G.cand]); } else if (press & GRAB) { ev('nothing', {}); } }
+      if (G.press > 0 && !busy && !(S.slam.at && !(S.slam.at === 'hit' && S.slam.t > SLAM.FREE))) { if (G.cand >= 0 && can(P.b[G.cand])) { G.press = 0; begin(P.b[G.cand]); } else if (press & GRAB) { ev('nothing', {}); } }
     }
     if (G.at === 'free') { if (G.want > 0 && S.blade.at === 'hand') { out |= SPECIAL; G.want = 0; } return out & ~G.lock; }
     if (G.at === 'after') { if (press & (ATTACK | SPECIAL)) { G.at = 'free'; G.t = 0; } return out & ~G.lock; }      // the throw is out: the sword may follow at once
     if (press & SPECIAL) G.want = HANDS.BLADE_WAITS; G.lock |= input & (ATTACK | SPECIAL); out &= ~(ATTACK | SPECIAL); G.t += STEP;
     if (G.at !== 'carry') { if (press & (GRAB | ATTACK) && G.t > STEP * 1.5) { G.queue = press & (GRAB | ATTACK); G.queueT = .3; } else if (G.queueT > 0) G.queueT -= STEP; }      // pressed a little early: it still counts
     if (G.at === 'pull') { out &= ~(LEFT | RIGHT | JUMP); if (G.t >= G.dur) pulled(); }
-    else if (G.at === 'lift') { if (G.t >= G.dur) { G.at = 'carry'; G.t = 0; G.press = 0; G.down = 0; } }
+    else if (G.at === 'lift' || G.at === 'hurl' || G.at === 'set' || G.at === 'bash') { out &= ~DOWN; if (!S.ground) out &= ~JUMP | (S.prevIn & JUMP); }      // both hands busy: no slam now
+    if (G.at === 'lift') { if (G.t >= G.dur) { G.at = 'carry'; G.t = 0; G.press = 0; G.down = 0; } }
+    else if (G.at === 'carry' && S.slam.at) { G.down = 0; G.queueT = 0; }      // he slams with what he holds: see place
     else if (G.at === 'carry') {
       const early = G.queueT > 0 ? G.queue : 0; G.queueT = 0; if (early & GRAB && !(input & GRAB)) { G.down = 0; G.at = 'hurl'; G.t = 0; } else if ((press | early) & GRAB) G.down = STEP; else if (G.down > 0) { if (input & GRAB) { G.down += STEP; if (G.down > HANDS.HOLD) { G.down = 0; if (spot()) { G.at = 'set'; G.t = 0; G.dur = HANDS.SET + HANDS.SET_W * G.w; } else ev('noroom', {}); } } else { G.down = 0; G.at = 'hurl'; G.t = 0; } }
       if (G.at === 'carry' && (press | early) & ATTACK) { G.at = 'bash'; G.t = 0; G.id = ++S.hitId; G.hitting = 0; G.done = 0; G.down = 0; }
@@ -90,6 +92,12 @@ function makeGrab({ S, LV, sim, world, ev }) {
     b.vx = S.face * 90; b.vy = -40; if (world.hurt(b, tough, S.face, 3, G.id)) { G.b = -1; G.at = 'free'; G.t = 0; } else { b.vx = b.vy = 0; }
   }
 
+  /* the ground slam with full hands: the thing comes down in front of him and takes the blow */
+  function slammed() {
+    const G = S.grab, b = held(); ev('bash', { x: clamp(b.x, S.x - 50, S.x + 50), y: S.y, dir: S.face, w: G.w, material: b.mat, kind: b.kind, ground: true, slam: 1 }); const tough = /trunk|pulled/.test(b.kind) ? .35 : b.mat === 'clay' || b.kind === 'lamp' ? 1 : Math.min(1, 5.4 / b.hp);
+    if (world.hurt(b, tough, S.face, 3, S.slam.id)) { G.b = -1; G.at = 'free'; G.t = 0; }
+  }
+
   /* ---- where it is ---- */
   const upright = b => b.r ? null : LONG[b.kind] && b.hh > b.hw ? Math.PI / 2 * S.face : 0, span = (b, a) => b.r ? [b.r, b.r] : [Math.abs(cosD(a)) * b.hw + Math.abs(sinD(a)) * b.hh, Math.abs(sinD(a)) * b.hw + Math.abs(cosD(a)) * b.hh];
   const near = (from, to) => { let d = to - from; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); return d; };
@@ -105,11 +113,11 @@ function makeGrab({ S, LV, sim, world, ev }) {
   }
   /* his hands decide the pose: written over the one hero-sim.js has chosen, with a clock of its own */
   function show() {
-    const G = S.grab, name = pose(Math.abs(S.vx)); if (!name) { G.show = ''; return; } const po = POSES[name]; if (G.show !== name) { G.show = name; G.showT = 0; } else G.showT += STEP;
+    const G = S.grab; G.guard = Math.max(0, G.guard - STEP); const name = pose(Math.abs(S.vx)); if (!name) { G.show = ''; return; } const po = POSES[name]; if (G.show !== name) { G.show = name; G.showT = 0; } else if (!(name === 'set_down' && G.at === 'carry')) G.showT += STEP;
     if (po.px) { if (S.state !== 'run') S.runP += Math.abs(S.vx) * STEP / po.px; S.frame = Math.floor(S.runP) % po.hand.length; } else S.frame = frameAt(po, G.showT); S.state = name; S.stateT = G.showT; const h = po.hand[S.frame]; S.hand.x = S.x + S.face * h[0]; S.hand.y = S.y + h[1]; S.hand.dir = h[2]; S.hand.behind = h[3];
   }
   function place() {                                                    // after the hero has moved and his pose is known
-    if (S.mode === 'play') show(); const G = S.grab; if (G.at === 'after') { G.t += STEP; if (G.t > HANDS.HURL_END) { G.at = 'free'; G.t = 0; } return; } const b = held(); if (!b || G.at === 'free' || G.at === 'pull') { if (b && G.at === 'pull') { b.strain = Math.min(1, G.t / G.dur); b.wob = 1; } return; }
+    if (S.mode === 'play') show(); const G = S.grab; if (G.at === 'carry' && held() && S.events.some(e => e.type === 'slam')) { slammed(); if (G.at !== 'carry') return; } if (G.at === 'after') { G.t += STEP; if (G.t > HANDS.HURL_END) { G.at = 'free'; G.t = 0; } return; } const b = held(); if (!b || G.at === 'free' || G.at === 'pull') { if (b && G.at === 'pull') { b.strain = Math.min(1, G.t / G.dur); b.wob = 1; } return; }
     const a = upright(b) === null ? b.a : upright(b), rest = overhead(b, a), f = S.face;
     if (!rest) { if (G.at === 'lift' || G.at === 'carry' || G.at === 'bash') { b.x = G.lx; b.y = G.ly; const fast = Math.abs(S.vx) > 70; release(-S.face * 20, 0); b.mine = .25; ev('slip', { x: b.x, y: b.y, material: b.mat, kind: b.kind }); if (fast) world.hurt(b, .3, S.face, 2, 0); return; } }
     let ox = rest ? rest[0] : G.ox, oy = rest ? rest[1] : G.oy, ta = a, snap = 4.5;
@@ -121,13 +129,16 @@ function makeGrab({ S, LV, sim, world, ev }) {
       if (G.t < HANDS.BASH) { const k = ease(G.t / HANDS.BASH); if (LONG[b.kind]) { const L = Math.max(b.hw, b.hh), up = b.hh > b.hw ? 0 : -Math.PI / 2 * f; ta = a + near(a, up) * k; ox += (f * -2 - ox) * k; oy += (-24 - L * .8 - oy) * k; } else { ox -= f * 5 * k; oy -= 4 * k; } }
       else if (G.t < HANDS.BASH + HANDS.BASH_HIT + .1) { if (LONG[b.kind]) { const L = Math.max(b.hw, b.hh), th = Math.PI / 2 - u * Math.PI * .54, up = b.hh > b.hw ? 0 : -Math.PI / 2 * f; ox = f * 5 + f * cosD(th) * L * .85; oy = -16 - sinD(th) * L * .85; ta = up + f * (Math.PI / 2 - th); } else { const q = Math.sin(u * Math.PI / 2); ox += (f * (HALF + sw * .8) - ox) * u; oy += (-sh - oy) * (1 - Math.sqrt(Math.max(0, 1 - u * u))) + (-sh - oy) * 0; if (u >= 1) oy = -sh; ta = a + (b.r ? 0 : f * .18 * (1 - u) * q); } if (Y.depthAt(b, S.x + ox, S.y + oy, ta) > 9) { const q = overhead(b, a); if (q) { ox = q[0] + f * 4; oy = q[1] + 10; ta = a; } } }
     }
+    else if (G.at === 'carry' && G.guard > 0) { const q = G.gdir, t2 = b.r ? a : (b.hw > b.hh ? Math.PI / 2 * q : 0), [sw, sh] = span(b, t2), x = q * (HALF + sw + 2), y = Math.min(-sh - 1, -17); snap = 7; if (Y.depthAt(b, S.x + x, S.y + y, t2) < 3) { ox = x; oy = y; ta = t2; } }      // he holds it out against an arrow
+    else if (G.at === 'carry' && (S.slam.at === 'dive' || (S.slam.at === 'hit' && S.slam.t < .22))) { const [sw, sh] = span(b, a); snap = 14; if (Y.depthAt(b, S.x + f * (HALF + sw * .6), S.y - sh, a) < 4) { ox = f * (HALF + sw * .6); oy = -sh; } }
     const dx = ox - G.ox, dy = oy - G.oy, d = Math.sqrt(dx * dx + dy * dy); if (d > snap) { G.ox += dx / d * snap; G.oy += dy / d * snap; } else { G.ox = ox; G.oy = oy; } const q = near(G.a, ta), t = G.at === 'carry' ? .16 : 3; G.a += clamp(q, -t, t); if (b.r) { b.a += S.vx * STEP * .004; G.a = b.a; } b.a = G.a;
     b.x = S.x + G.ox; b.y = S.y + G.oy; Y.edges(b); if (G.at !== 'bash' && Y.depthAt(b, b.x, b.y, b.a) < 2) { G.lx = b.x; G.ly = b.y; } b.vx = S.vx; b.vy = S.ground ? 0 : S.vy; b.strain = 0;
   }
-  function boxes(out) { const G = S.grab, b = held(); if (G.at !== 'bash' || !G.hitting || !b) return; const f = S.face, far = Math.max(26, (b.x - S.x) * f + (b.x1 - b.x0) / 2); out.push({ id: G.id, from: 'hero', move: 'bash', self: b.n, x0: f > 0 ? S.x - 4 : S.x - far, x1: f > 0 ? S.x + far : S.x + 4, y0: Math.min(b.y0, S.y - 40), y1: S.y + 3, dir: f, power: Math.round((3 + 1.6 * G.w) * 10) / 10, pass: 0 }); }
+  function boxes(out) { const G = S.grab, b = held(); if (b && G.at === 'carry' && S.slam.at === 'dive') out.push({ id: S.slam.id, from: 'hero', move: 'slam', self: b.n, x0: Math.min(b.x0, S.x - 10), x1: Math.max(b.x1, S.x + 10), y0: S.y - 24, y1: Math.max(S.y, b.y1) + 13, dir: S.face, power: S.slam.power, pass: 0 }); if (G.at !== 'bash' || !G.hitting || !b) return; const f = S.face, far = Math.max(26, (b.x - S.x) * f + (b.x1 - b.x0) / 2); out.push({ id: G.id, from: 'hero', move: 'bash', self: b.n, x0: f > 0 ? S.x - 4 : S.x - far, x1: f > 0 ? S.x + far : S.x + 4, y0: Math.min(b.y0, S.y - 40), y1: S.y + 3, dir: f, power: Math.round((3 + 1.6 * G.w) * 10) / 10, pass: 0 }); }
   function pose(sp) {
-    const G = S.grab; switch (G.at) { case 'pull': return G.from === 'above' ? 'carry_idle' : 'pull'; case 'lift': return G.from === 'above' ? 'carry_idle' : 'lift'; case 'hurl': case 'after': return 'hurl'; case 'set': { const b = held(); return b && G.ty + (b.r || Math.min(b.hw, b.hh)) < S.y - 17 ? 'carry_idle' : 'set_down'; } case 'bash': return 'bash'; case 'carry': return !S.ground ? (S.vy < 30 ? 'carry_jump' : 'carry_fall') : sp > 10 ? 'carry_run' : 'carry_idle'; } return null;
+    const G = S.grab, sl = S.slam.at; if (G.at === 'carry' && sl) return sl === 'dive' ? 'carry_slam_dive' : sl === 'hit' ? 'carry_slam_hit' : 'carry_slam_up'; switch (G.at) { case 'pull': return G.from === 'above' ? 'carry_idle' : 'pull'; case 'lift': return G.from === 'above' ? 'carry_idle' : 'lift'; case 'hurl': case 'after': return 'hurl'; case 'set': { const b = held(); return b && G.ty + (b.r || Math.min(b.hw, b.hh)) < S.y - 17 ? 'carry_idle' : 'set_down'; } case 'bash': return 'bash'; case 'carry': if (G.guard > 0 && S.ground && sp <= 10) return 'set_down'; return !S.ground ? (S.vy < 30 ? 'carry_jump' : 'carry_fall') : sp > 10 ? 'carry_run' : 'carry_idle'; } return null;
   }
-  return { reset, filter, scale, place, boxes, pose, choose, can, held, release, weightOf };
+  const guard = dir => { const G = S.grab; if (G.at === 'carry' && !S.slam.at) { G.guard = .3; G.gdir = dir; if (S.ground && Math.abs(S.vx) < 10) S.face = dir; } };
+  return { guard, reset, filter, scale, place, boxes, pose, choose, can, held, release, weightOf };
 }
 if (typeof module !== 'undefined') module.exports = { makeGrab, GRAB, HANDS };

@@ -1,6 +1,6 @@
 /* the Proving Ground without a browser: for tests, pictures and films (node-game.cjs does the same for the river level) */
 const fs = require('fs'), path = require('path'), png = require('./png.cjs'), A = path.join(__dirname, '../../assets/'), J = f => JSON.parse(fs.readFileSync(A + f)), read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
-const RULES = ['hero-sim.js', 'bodies.js', 'things.js', 'grab.js', 'sim.js', 'levels/proving.js', 'levels/tour.js'], LOOKS = ['font.js', 'hero-view.js', 'render.js', 'things-fx.js', 'things-view.js', 'view.js'];
+const RULES = ['hero-sim.js', 'bodies.js', 'things.js', 'grab.js', 'sim.js', 'levels/proving.js', 'levels/tour.js'], LOOKS = ['font.js', 'hero-view.js', 'slam-view.js', 'render.js', 'things-fx.js', 'things-view.js', 'view.js'];
 const run = (files, give) => new Function(`"use strict";${files.map(read).join('\n')}\n;return {${give}};`)();      // like in the page: one scope, real globals
 /* only the rules: fast, for tests */
 function rules() { const M = run(RULES, 'makeSim,makeProving,makeTour,KINDS,POSES,HANDS,MATERIALS'), art = J('things.json').sprites, { LV, GRID } = M.makeProving(J('level.json'), art); return { M, LV, GRID, sim: M.makeSim(LV, GRID, art) }; }

@@ -84,3 +84,8 @@ I keep your names, anchors, `_l` rule and file format. What is different (all of
 
 ## Answer of the programmer
 Everything above is read from monsters.json: frames, ms, marks, px, bones, rest, half, at, `_u` `_d`, stir, back, swoosh, stuck arrows, dust. Rise takes 1.1 s, rest 0.75 s, nock 0.7 s, turn 0.18 s. The sword hurts up to x = 30. Not used yet: `skel_*_fall` (they never fall), `skel_chip`, `hand`. He flashes white when hurt; the ten red pips are only a stand-in.
+
+## Damaged skeletons (after the first of two hits)
+`skel_s2_*` and `skel_b2_*`: every name of the standing figures again, same number of frames, `ms`, `px`, `marks`, `at`. New: `skel_s2_hurt`, `skel_b2_hurt` (struck from the front) and `..._hurtf` (from behind), 5 frames, 0.45 s. No damaged `pile` or `stir`: nobody lies down damaged.
+New kinds of bones, 8 steps each: `skull2` (split), `ribs2` (half), `rib`. `bones` of the damaged names list only what is still there. `lost: { skel_s_walk: [ [ [kind, x, y, step], ... ], ... ] }` = what flies off when he is hit in that frame; only for the whole ones.
+Made by `broken.py` (`GONE`, `NEW`, `SPLIT`, `sag`). `skel_s_hurt`, `skel_b_hurt` of the whole ones are no longer used: every hit damages.
