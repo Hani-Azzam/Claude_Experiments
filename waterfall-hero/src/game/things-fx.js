@@ -34,7 +34,7 @@ function makeThingsFx(R, SPR, V, Y, hero, rr) {
   }
   function blob(x, y, vx, vy, s = 1, o) { if (blobs.length >= FX.BLOBS) blobs.shift(); blobs.push(Object.assign({ x, y, vx, vy, s, t: 0 }, o)); }
   const drops = (x, y, n, v, sp, w = 6) => { for (let i = 0; i < n; i++) blob(x + rr(-w, w), y - rr(0, 3), rr(-sp, sp), -rr(v * .35, v), rr(0, 1) < .25 ? 2 : 1); };
-  const light = (x, y, r, life, hue = 'hot') => bursts.push({ k: 'light', x, y, r, life, hue, t: 0 });
+  const light = (x, y, r, life, hue = 'hot', a = 1.5) => bursts.push({ k: 'light', x, y, r, life, hue, a, t: 0 });
   /* the world holds its breath at a blow: longer for big ones, never again and again in a chain */
   function stop(s) { const q = Math.min(s, FX.STOP_MAX - debt); if (q < .012) return; debt += q; V.stop = Math.max(V.stop, q); }
   /* the ground trembles after something heavy: a (pixels) fades over life */

@@ -44,7 +44,7 @@ He rises a little, hangs for a blink, and dives with the sword ahead. What can b
 - A press of jump in the first 0.22 s after he walked off an edge (`EDGE`) was a jump pressed too late and does nothing, as ever. Down has none of these limits.
 - While he dives (0.1 s) no skeleton or arrow hurts him. Skeletons within 28 px of the place where he lands are hit by the blow itself and break, farther ones get the wave (`HITS.CLOSE` in `monsters.js`).
 - **River level:** ledges, boughs, decks, bridges, moon stones, lily pads and logs break and stand again after 8 s, later if he stands in them (`GONE` and `PLATS` in `sim.js`). What is behind them in the painting: `assets/breaks.png`, made by `python3 src/breaks.py` (15 s). Run it again after `world.py` or a change of a platform in `layout.py`.
-- **Reactive world:** `slamOn` in `things.js` says what gives way, `hop` how loose things jump from the wave. Mushrooms throw him up. Rocks hold until they are broken. Carried things come down with him (`slammed` in `grab.js`).
+- **Reactive world:** `slamOn` in `things.js` says what gives way, `hop` how loose things jump from the wave. Mushrooms throw him up. Rocks hold until they are broken. Carried things come down with him (`slammed` in `grab.js`). In level one every platform made of things grows back after 8 s, like those of the river level, and glints show the place until then; in the Proving Ground only the wood in the pool (`regrow.js`).
 - Events: `slamup`, `slamtop`, `slamdive`, `slam` (the blow: `power`, `drop`, `surface`, `r` reach of the wave, `armed`), `slamsplash`, `platbreak`, `platgrow`, `platback`.
 
 ## Change a pose
@@ -107,7 +107,7 @@ A level to try out everything that reacts: twelve stations, no enemies, nothing 
 4. *Hanging wood.* Swing on it, cut one rope or both, tear it down, chop the frame itself: then everything comes down. The beam on top can be stood on.
 5. *Pines.* Chop them down, or pull one out with its roots and use it as a club.
 6. *Rope bridge.* It sags and sways, boards can be knocked out, ropes and posts can be cut, fire eats it.
-7. *Pool and waterfall.* Throw things in, skim flat ones, ride a log, part the falling water with the sword or whatever he carries. It puts out fire and lanterns.
+7. *Pool and waterfall.* Throw things in, skim flat ones, ride a log (the two logs and the raft come back after 8 s, so that he can always cross), part the falling water with the sword or whatever he carries. It puts out fire and lanterns.
 8. *Crystals.* They ring, crack, burst and set off their neighbours; a hard blow on the ground shakes the hanging ones down; break one off as a lamp.
 9. *Fire.* Carry or throw the lantern: grass, logs, trees, ropes and the frame burn and fall. A flame lights a dead lantern again.
 10. *Mushrooms.* They throw him and everything else into the air; they can be torn off too.
@@ -123,6 +123,7 @@ The scenery plays along everywhere: the mossy boulders behind him can be torn ou
 | `levels/proving.js` | the level: ground, things, and the scenery of each station. `looks` borrows the colours of parts of the river level, `near` stands in front of the hero, `nearby` is the dark foreground, `trees` are the young trees that bend |
 | `levels/tour.js` | the demonstration run, a list of steps in plain words (`go take throw lay smash combo blade ...`) |
 | `bodies.js`, `things.js`, `grab.js` | rules: bodies, catalogue (`KINDS`), hands |
+| `regrow.js` | rules: platforms made of things that grow back (`LV.regrow`); see `docs/level-one.md` |
 | `things-view.js` | draws the things, water and light; what flies, shakes and flashes at each event; the line around the thing in reach; the picture hints |
 | `things-fx.js` | dust, splinters, water drops, growing cracks, speed lines, the short stop at a blow and its limits (`FX`) |
 | `things-sound.js` | all sounds of the world, one entry per event, with limits (`VOICES`) |
@@ -140,8 +141,8 @@ Build and check, in `src/game`:
 **To add a thing.** One entry in `KINDS` of `things.js` (size, material, strength, whether it can be lifted), its broken pieces in `PARTS`, a line in `MAKE`, then `T('name', x, y)` in the level. `back: 1` marks scenery behind him: the hand takes it only when nothing else is in reach.
 
 ## Level one (`level-one.html`)
-The first real level: six places from the pool to the moon gate, 100 skeletons, everything from the Proving Ground, nine lanterns, 22 petals, five hidden places, a last stand in five waves that light the five moon stones, results. Map of the whole way: `looks/level-one-map.png`. Film: `work/level/level-one.mp4` (not in git). Controls as in the Proving Ground, without the rebuild button. Design, rules, where what is in the code, and checks: `docs/level-one.md`. Scenery: `src/level_art/README.md`.
+The first real level: six places from the pool to the moon gate, 100 skeletons, everything from the Proving Ground, nine lanterns, 22 petals, five hidden places, a last stand in five waves that light the five moon stones, results. Map of the whole way: `looks/level-one-map.png`. Film: `work/level/level-one.mp4` (not in git). Controls as in the Proving Ground, without the rebuild button. Whatever carries him grows back 8 s after it was broken; toys stay broken. Design, rules, where what is in the code, and checks: `docs/level-one.md`. Scenery: `src/level_art/README.md`.
 
 `level-one.html#demo` plays itself. In the console: `game.goto(5)` puts him at lantern 5 (0 to 8), `game.demo('stand')` shows one place.
 
-**To change it.** All of the level is in the tables at the top of `levels/level-one.js`: ground, water, things, skeletons, lanterns, petals, scenery. Afterwards `node level-test.cjs feet way toys`. Numbers of the last stand: `ONE_ARENA`. Who rises only when the others have fallen: `after` in `ONE_MONSTERS`. Who stands where and how things and skeletons meet: `AMONG` in `monsters.js`.
+**To change it.** All of the level is in the tables at the top of `levels/level-one.js`: ground, water, things, skeletons, lanterns, petals, scenery. Afterwards `node level-test.cjs feet way toys regrow`. Numbers of the last stand: `ONE_ARENA`. Who rises only when the others have fallen: `after` in `ONE_MONSTERS`. Who stands where and how things and skeletons meet: `AMONG` in `monsters.js`.

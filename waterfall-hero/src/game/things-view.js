@@ -22,14 +22,15 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
   const S = sim.S, LV = sim.LV, world = sim.world, { P, T, Y } = world, { px, anim, rr, emit, hero } = fx, clamp = (v, a, b) => v < a ? a : v > b ? b : v, MAP = J.maps, PI = Math.PI; let clock = 0;
   FREEZE.thrown = .001; FREEZE.bash = .07; KICK.thrown = .01; KICK.bash = 3;
   const has = n => SPR[n] !== undefined;
+  let veil = null;                                                 // while something grows or fades: which pixels of it are there already
   /* a sprite, through a colour table if wanted. cut: nothing below this row; fade 0..1 in ordered dither */
   function draw(n, x, y, i = 0, o) {
     const s = SPR[n]; if (!s) return; const N = s.frames.length, f = s.frames[s.loop ? ((i % N) + N) % N : clamp(i, 0, N - 1)], w = f[2], h = f[3], vw = R.vw, vh = R.vh, fb = R.fb, Q = s.sheet || fx.sprites, map = o && o.map, fade = o && o.fade !== undefined ? o.fade : 1, over = o && o.over, near = o && o.near; x = Math.round(x) - s.ax; y = Math.round(y) - s.ay;
     const x0 = Math.max(0, -x), x1 = Math.min(w, vw - x), y0 = Math.max(0, -y), y1 = Math.min(h, (o && o.cut !== undefined ? Math.min(vh, o.cut) : vh) - y);
-    if (!map && !over && fade >= 1) { const px = Q.px; for (let j = y0; j < y1; j++) for (let r = (f[1] + j) * Q.w + f[0] + x0, q = (y + j) * vw + x + x0, e = q + x1 - x0; q < e; q++, r++) { const v = px[r]; if (v !== 255) fb[q] = v; } return; }      // the common case, kept short
-    for (let j = y0; j < y1; j++) for (let k = x0, r = (f[1] + j) * Q.w + f[0], q = (y + j) * vw + x; k < x1; k++) { let v = Q.px[r + k]; if (v === 255) continue; if (fade < 1 && B8[((y + j) & 7) * 8 + ((x + k) & 7)] >= fade) continue; if (over && !over(fb[q + k])) continue; if (map && !(near && (x + k - near[0]) ** 2 + (y + j - near[1]) ** 2 > near[2])) v = map[v]; fb[q + k] = v; }
+    if (!map && !over && fade >= 1 && !veil) { const px = Q.px; for (let j = y0; j < y1; j++) for (let r = (f[1] + j) * Q.w + f[0] + x0, q = (y + j) * vw + x + x0, e = q + x1 - x0; q < e; q++, r++) { const v = px[r]; if (v !== 255) fb[q] = v; } return; }      // the common case, kept short
+    for (let j = y0; j < y1; j++) for (let k = x0, r = (f[1] + j) * Q.w + f[0], q = (y + j) * vw + x; k < x1; k++) { let v = Q.px[r + k]; if (v === 255) continue; if (fade < 1 && B8[((y + j) & 7) * 8 + ((x + k) & 7)] >= fade) continue; if (veil && !veil(x + k, y + j)) continue; if (over && !over(fb[q + k])) continue; if (map && !(near && (x + k - near[0]) ** 2 + (y + j - near[1]) ** 2 > near[2])) v = map[v]; fb[q + k] = v; }
   }
-  const put = draw;
+  const put = draw, dot = (x, y, c) => { if (!veil || veil(Math.round(x), Math.round(y))) R.dot(x, y, c); };
   /* a tree of the backdrop, its top pushed b pixels aside; the ground stands in front of its foot */
   function bent(n, x, y, b, map) {
     const s = SPR[n]; if (!s) return; const f = s.frames[0], w = f[2], h = f[3], Q = s.sheet, M = fx.layers().world.mask, W = LV.w, vw = R.vw, vh = R.vh, fb = R.fb; x = Math.round(x) - s.ax; y = Math.round(y) - s.ay;
@@ -108,6 +109,7 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
       case 'scrape': puff(x, y - 1, rr(-16, 16), -4, 2 + 1.6 * heavy(e.m), .3, 'moss'); break;
       case 'noroom': V.ky = 0; hero.kick(2, 0); break;
       case 'supply': light(x, y - 12, 62, .7, 'cold'); for (let i = 0; i < 16; i++) puff(x + rr(-18, 18), y - rr(0, 14), rr(-18, 18), -rr(2, 16), rr(2.5, 5), rr(.6, 1.2), 'steam', { up: 10 }); for (let i = 0; i < 10; i++) px(x + rr(-16, 16), y - rr(0, 20), rr(-6, 6), -rr(12, 40), 218 + i % 6, rr(.5, 1.1), -6, over); break;      // [one] in the last stand
+      case 'platgrow': case 'platback': { const back = e.type === 'platback', w = (e.x1 || x) - (e.x0 || x); light(x, y + 4, 34 + w * .2, back ? .45 : .7, 'cold', back ? .5 : .35); break; }      // soft light, the same for boughs and for things
       case 'flee': if (e.kind === 'bird') for (let i = 0; i < 3; i++) bit('bit_petal', x, y - 4, rr(-20, 20), -rr(10, 40), 2, 60); break;
     }
   }
@@ -174,9 +176,23 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
   /* one board of a bridge, seen a little from above: lit edge, top, front, and a gap to the next. It follows the slope of the rope in whole pixels */
   const WOOD = [[227, 214, 213, 212, 211], [214, 213, 213, 212, 211], [227, 213, 212, 212, 211]];
   function board(x0, y0, x1, y1, p, char) {
-    if (x1 < x0) { let q = x0; x0 = x1; x1 = q; q = y0; y0 = y1; y1 = q; } const a = Math.round(x0), e = Math.round(x1) - 1, mid = Math.round((y0 + y1) / 2), k = (y1 - y0) / Math.max(1, x1 - x0), C = WOOD[p.v]; for (let x = a; x < e; x++) { const y = Math.round(mid + k * (x - (a + e) / 2) * .9) - 2, end = x === a || x === e - 1, nail = x === a + 2 || x === e - 3; for (let j = 0; j < 5; j++) { if (end && (j === 0 || j === 4)) continue; let c = C[j]; if (nail && j === 1) c = 211; else if (end) c = C[Math.min(4, j + 1)]; else if (p.v === 1 && j === 0 && x - a > 3) c = 18; R.dot(x, y + j, p.hp < 3 && x === a + 5 && j > 0 ? 20 : char ? MAP.char[c] : c); } }
+    if (x1 < x0) { let q = x0; x0 = x1; x1 = q; q = y0; y0 = y1; y1 = q; } const a = Math.round(x0), e = Math.round(x1) - 1, mid = Math.round((y0 + y1) / 2), k = (y1 - y0) / Math.max(1, x1 - x0), C = WOOD[p.v]; for (let x = a; x < e; x++) { const y = Math.round(mid + k * (x - (a + e) / 2) * .9) - 2, end = x === a || x === e - 1, nail = x === a + 2 || x === e - 3; for (let j = 0; j < 5; j++) { if (end && (j === 0 || j === 4)) continue; let c = C[j]; if (nail && j === 1) c = 211; else if (end) c = C[Math.min(4, j + 1)]; else if (p.v === 1 && j === 0 && x - a > 3) c = 18; dot(x, y + j, p.hp < 3 && x === a + 5 && j > 0 ? 20 : char ? MAP.char[c] : c); } }
   }
-  function line(x0, y0, x1, y1, c, d) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) R.dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, i % 3 ? c : d); }
+  function line(x0, y0, x1, y1, c, d) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) dot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, i % 3 ? c : d); }
+
+  /* ---- what grows back (regrow.js): it thickens out of single dots like the boughs, floors from the middle to both ends, what stands on the ground from the ground up. The old ropes fade meanwhile ---- */
+  const gaps = h => { const r = P.ropes.find(r => r.on && r.of === h.i && r.planks && !r.cut && r.A.t && r.B.t), q = h.rope[0], out = []; q.planks.forEach((p, i) => { if (p.on && !(r && r.planks[i].on)) out.push([q.X[i], q.X[i + 1], (r || q).Y[i] - 2, (r || q).Y[i + 1] - 2]); }); return out; };
+  function growing(camx, camy) {
+    const G = sim.regrow; if (!G || G.off) return; G.homes.forEach((h, k) => {
+      const g = G.state.t[k], [x0, y0, x1, y1] = h.box; if (g > REGROW.GROW && h.what !== 'bpost' && see(x0, x1)) promise(R, h.what === 'bridge' ? gaps(h) : h.body.filter(b => !/post|^frame/.test(b.kind)).map(b => [b.x0, b.x1, b.y0, b.y0]), camx, camy, clock, g);
+      if (!(g > 0 && g <= REGROW.GROW) || G.state.part[k] || !see(x0, x1)) return; const u = 1 - g / REGROW.GROW, up = h.what === 'frame' || h.what === 'platform' || h.what === 'bpost' || h.what === 'shroom', mid = (x0 + x1) / 2 - camx, w = x1 - x0, foot = y1 - camy, tall = y1 - y0 + 1, dots = (x, y) => B8[((y + camy) & 7) * 8 + ((x + camx) & 7)];
+      const old = P.ropes.filter(r => r.on && r.of === h.i), now = old.find(r => r.planks && !r.cut && r.A.t && r.B.t); veil = (x, y) => dots(x, y) < 1 - u * 1.2; if (!now) for (const r of old) rope(r, camx, camy);
+      const held = h.what !== 'bridge' && g <= REGROW.HOLD + .01 && G.waits(h) ? .46 + .16 * Math.sin(clock * 5) : 0;      // he stands in it: it stays half there, and breathes
+      veil = held ? (x, y) => dots(x, y) < held : up ? (x, y) => dots(x, y) < u * 1.9 - (foot - y) / tall * .9 : (x, y) => dots(x, y) < u * 1.9 - Math.abs(x - mid) / w * 1.8;
+      if (now) h.rope[0].planks.forEach((p, i) => { const x = now.X[i], e = now.X[i + 1]; if (p.on && !now.planks[i].on && Math.abs(e - x) > 5) board(x - camx, now.Y[i] - camy, e - camx, now.Y[i + 1] - camy, { v: p.v, hp: 3 }, 0); }); else { for (const r of h.rope) rope(r, camx, camy); for (const b of h.body) if (b.kind !== 'beam') body(b, camx, camy); for (const b of h.body) if (b.kind === 'beam') body(b, camx, camy); }
+      veil = null;
+    });
+  }
 
   /* ---- water ---- */
   const artOf = f => (LV.falls || [])[P.falls.indexOf(f)] || {};
@@ -209,7 +225,7 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
     lights.length = 0; for (const b of P.b) { if (!b.on || !see(b.x0, b.x1)) continue; const k = KINDS[b.kind]; if (b.burn > 0) lights.push([b.x, b.y - 6, b.x1 - b.x0 > 25 ? 62 : 42, 'hot', 1]); else if (k.lamp === 'warm' && b.burning) lights.push([b.x, b.y, 52, 'hot', .9]); else if (k.mat === 'crystal' && !b.piece && (b.ring > .1 || b.kind === 'glow')) lights.push([b.x, b.y, 34 + 30 * b.ring, 'cold', .5 + .5 * b.ring]); }
     let last = -99; for (const f of T.flames) if (see(f.x, f.x) && Math.abs(f.x - last) > 15) { last = f.x; lights.push([f.x, f.y - 5, 38, 'hot', .9]); } last = -99; for (const q of T.plants) if (q.fire > 0 && see(q.x, q.x) && Math.abs(q.x - last) > 18) { last = q.x; lights.push([q.x, q.y - 6, 34, 'hot', .9]); }
     for (const r of P.ropes) if (r.on && r.fire && see(r.x0, r.x1)) { last = -99; for (let i = 0; i < r.fire.length; i++) if (r.fire[i] > 0 && Math.abs(r.X[i] - last) + Math.abs(r.Y[i]) > 20) { last = r.X[i]; lights.push([r.X[i], r.Y[i], 32, 'hot', .8]); } }
-    for (const q of fly.bursts) if (q.k === 'light') { const u = 1 - q.t / q.life; lights.unshift([q.x, q.y, q.r * (.6 + .4 * u), q.hue, 1.5 * u]); }
+    for (const q of fly.bursts) if (q.k === 'light') { const u = 1 - q.t / q.life; lights.unshift([q.x, q.y, q.r * (.6 + .4 * u), q.hue, q.a * u]); }
     // flames side by side are one light: a whole heap on fire costs no more than a few
     for (let i = 0; i < lights.length; i++) { const a = lights[i]; for (let j = lights.length - 1; j > i; j--) { const b = lights[j]; if (b[3] === a[3] && Math.abs(a[0] - b[0]) < a[2] * .55 && Math.abs(a[1] - b[1]) < a[2] * .55) { a[2] = Math.max(a[2], b[2]); a[4] = Math.max(a[4], b[4]); lights.splice(j, 1); } } }
     warm = 0; for (const l of lights) if (l[3] === 'hot') warm = Math.max(warm, l[4] * (1 - Math.hypot(l[0] - S.x, l[1] - S.y + 16) / (l[2] * 1.3)));
@@ -224,13 +240,14 @@ function makeThingsView(sim, R, SPR, V, fx, J) {
   }
 
   /* ---- the three places of the picture: behind the hero, in his hands, before him ---- */
+  const fading = r => { const G = sim.regrow, k = G && !G.off ? G.of.get(r.of) : undefined; return k !== undefined && G.state.t[k] > 0 && G.state.t[k] <= REGROW.GROW && !G.state.part[k] && (!r.planks || r.cut || !r.A.t || !r.B.t); };      // growing draws it
   const fixedFirst = b => KINDS[b.kind].back || b.kind === 'mark' ? -1 : b.mode === 2 ? 0 : 1;
   function behind(camx, camy) {
     keep(); const t = clock; for (const q of T.trees) if (!q.gone && see(q.x, q.x)) { const back = (st.rise - Math.abs(q.x - S.x) / 420) * 2.6; if (back <= 0) continue; bent(q.n, q.x - camx, q.y - camy + Math.max(0, Math.round((1 - back) * 12)), q.b * (.5 + q.h / 60), q.char || q.fire > 2.5 ? MAP.char : null); if (q.fire > 0) { const h = q.h * Math.min(1, q.fire / 2.2), X = q.x - camx, y = q.y - camy; for (let j = h - 8, i = 0; j > 4; j -= 10, i++) put(i ? 'fire_climb' : 'fire_m', X + (i & 1 ? 2 : -2), y - j, Math.floor(t / .07) + i * 3); put('fire_l', X, y, Math.floor(t / .07)); } }
     pools(camx, camy, 0); cascades(camx, camy, 0);
     for (const q of T.holes) if (see(q.x, q.x)) put(q.sp, q.x - camx, q.y - camy, q.k); for (const d of T.dents) if (see(d.x, d.x)) put('dent', d.x - camx, d.y - camy, d.l); for (const q of T.scars) if (see(q.x, q.x)) for (let i = -2 - 2 * q.p; i <= 3 + 2 * q.p; i++) { const X = q.x - camx + Math.round(i * .5) * q.d + q.d * 2, y = q.y - camy + i; R.dot(X, y, 20); if (i & 1) R.dot(X + q.d, y, 11); }
     for (const b of P.b) if (b.on && (b.beam >= 0 || b.kind === 'beam' || b.kind === 'bpost') && b.mode === 2 && see(b.x0, b.x1)) body(b, camx, camy);
-    for (const r of P.ropes) if (r.on && r.x0 !== undefined && see(r.x0, r.x1)) rope(r, camx, camy);
+    for (const r of P.ropes) if (r.on && r.x0 !== undefined && see(r.x0, r.x1) && !(r.of >= 0 && fading(r))) rope(r, camx, camy); growing(camx, camy);
     fly.drawClouds(camx, camy, 0);                                  // dust rises behind the pieces, so that one sees what breaks
     const list = P.b.filter(b => b.on && b.mode !== 3 && !(b.mode === 2 && (b.beam >= 0 || b.kind === 'beam' || b.kind === 'bpost')) && see(b.x0, b.x1)).sort((a, b) => fixedFirst(a) - fixedFirst(b) || a.seq - b.seq); for (const b of list) if (b.hurled > 0 || b.vy > 300) fly.streaks(b, camx, camy); for (const b of list) body(b, camx, camy); const own = inHandsNow(); if (own && low()) body(own, camx, camy);
     for (const q of T.plants) { if (!see(q.x, q.x)) continue; const x = q.x - camx, y = q.y - camy + 1; if (q.cut) put(q.k + '_cut', x, y); else if (q.char) { if (has(q.k + '_char')) put(q.k + '_char', x, y); else put(q.k, x, y, 0, { map: MAP.char }); } else put(q.k, x, y, 4 + Math.round(q.b)); if (q.fire > 0) put(q.h > 14 ? 'fire_m' : 'fire_s', x, y, Math.floor(t / .07) + q.x); }

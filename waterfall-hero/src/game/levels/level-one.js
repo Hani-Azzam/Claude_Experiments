@@ -104,6 +104,10 @@ const ONE_THINGS = [
   ['rock', 4472, 218, { size: 20, loose: 1 }], ['platform', 4554, 234, { size: 48 }], ['rock', 4632, 234, { size: 20, loose: 1, v: 2 }]
 ];
 
+/* what comes back when it is broken (regrow.js): everything that carries him, but not the two slabs of the last stand, which have their own rule (stand.js).
+   ways: stepping stones over deep water, the tunnel behind the cracked wall and the landing places of the gorge: something huge that he brought there crumbles after a while */
+const ONE_REGROW = { what: ['platform', 'bridge', 'bpost', 'frame', 'raft', 'shroom'], not: ONE_ARENA.supply.map(q => [q[0], q[1]]), ways: [[1028, 1062, 180, 262], [1418, 1488, 180, 262], [1614, 1686, 180, 262], [2468, 2624, 178, 252], [4343, 4401, 150, 240], [4433, 4491, 150, 230]] };
+
 /* lanterns: where he comes back. The first one burns already */
 const ONE_LANTERNS = [[146, 233, 'the pool'], [906, 240, 'the bridge'], [1716, 244, 'the great curtain'], [2086, 250, 'the crystal gallery'], [2660, 250, 'the forest gate'], [3258, 266, 'the glade'], [3686, 202, 'the shrine'], [4292, 234, 'the gorge'], [4664, 248, 'the lake shore']];
 /* petals: 22, six of them on the way, the others for who looks around */
@@ -188,7 +192,7 @@ function makeLevelOne(base, art) {
   const water = []; for (const [x0, x1, y, , kind] of ONE_WATER) { let from = -1; for (let x = x0; x <= x1; x++) { const wet = x < x1 && (kind !== 'deep' || top[x] > y); if (wet && from < 0) from = x; if (!wet && from >= 0) { water.push({ name: kind, x0: from, x1: x, y, kind }); from = -1; } } }
   const pools = ONE_WATER.map(([x0, x1, y, bed, kind], i) => Object.assign({ x0, x1, y, bed, kind }, !i && art && art.op_bank_l ? { through: 1 } : {})), scale = base.w / W;
   const LV = Object.assign({}, base, { name: 'The Champion at the Moonlit River', world: 1, one: 1, w: W, h: H, spawn: { x: 30, y: 232, facing: 1 }, goal: { x: ONE_ARENA.gate.x, y: ONE_ARENA.gate.y, w: 28, gate: { x: ONE_ARENA.gate.x, y: ONE_ARENA.gate.y } },
-    zones: ONE_ZONES.map(([name, x0, x1], i) => ({ id: i + 1, name, x0, x1 })), solids: [], oneway, stone: [[1804, 2690]], dark: [[1800, 1900, 2625, 2725]], path: 4640, signs: [{ x0: 806, x1: 874, y: 206, what: 'slam' }, { x0: 2702, x1: 2770, y: 252, what: 'slam' }], foes: ONE_MONSTERS.length + ONE_ARENA.waves.reduce((a, w) => a + w.who.length, 0), glows: ONE_GLOWS, air: { leaf: [2700, 3600], blossom: [4900, 5150, 5280], drip: [1820, 2680, 1804, 2690] }, moonstones: [], lilies: [], logs: [], wind: [], ambient: [],
+    regrow: ONE_REGROW, zones: ONE_ZONES.map(([name, x0, x1], i) => ({ id: i + 1, name, x0, x1 })), solids: [], oneway, stone: [[1804, 2690]], dark: [[1800, 1900, 2625, 2725]], path: 4640, signs: [{ x0: 806, x1: 874, y: 206, what: 'slam' }, { x0: 2702, x1: 2770, y: 252, what: 'slam' }], foes: ONE_MONSTERS.length + ONE_ARENA.waves.reduce((a, w) => a + w.who.length, 0), glows: ONE_GLOWS, air: { leaf: [2700, 3600], blossom: [4900, 5150, 5280], drip: [1820, 2680, 1804, 2690] }, moonstones: [], lilies: [], logs: [], wind: [], ambient: [],
     petals: ONE_PETALS.map(([x, y]) => ({ x, y })), secrets: ONE_SECRETS, lanterns: ONE_LANTERNS.map(([x, y, name], i) => ({ id: 'L' + i, x, y, name, lit: !i })),
     fireflies: [[190, 200], [330, 206], [520, 190], [1130, 214], [1240, 226], [1560, 214], [2730, 220], [2860, 214], [3010, 226], [3270, 226], [3470, 196], [3720, 170], [4240, 206], [4700, 214], [4900, 210], [5140, 214]].map(([x, y], i) => ({ x, y, r: 14 + i % 3 * 3 })),
     water, pools, falls: ONE_FALLS.map(([x0, x1, y0, y1, a, foot, dim]) => Object.assign({ x0, x1, y0, y1, art: a }, foot ? { foot } : {}, dim ? { dim } : {})), terrain, deco, far, near, things, trees, top: seen, camera: ONE_CAMERA, sound: ONE_SOUND, arena: ONE_ARENA, scale,

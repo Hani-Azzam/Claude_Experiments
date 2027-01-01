@@ -1,0 +1,38 @@
+# Level two: the thief of the Greek city
+
+## What the user asked for (their words, do not change)
+- "I want a team to begin work on a second level, set in an ancient greek city."
+- "2 new foes: a thief with a dagger that hides in a cloak like a poor beggar, and reveals himself when a player approaches. Another criminal scammer who holds little fireball pots and throws at you."
+- "This level starts with you watching a thief stealing coins from a bazar shopkeeper and starts running, you get up and chase him through the level. There is 2 ways this could end:
+  1. You manage to catch him before the end of the level and win.
+  2. You chase to end of the level, he gets on a big ship, you baord it too, then you get jumped by a bunch of theifs, they come in 3 waves. A new fat pirate enemy appears, takes 3 hits to take him down. After defeating the waves, you grab the theif and win."
+- "Also to make it interesting, the first time you catch the thief, he pushes you off and run away. You only catch him for real the second time"
+- "No boss for now"
+- "at some point I want to take this project to the computer and build it into a real app"
+
+## Still valid from before
+Hero B unchanged (look, moves, 10 health, blade flies straight like an arrow, ground slam, no punches). No storyline beyond the short opening. Pretty much everything in the level reacts. What carries the hero grows back after about 8 seconds. Skeletons belong to level one; here only people.
+
+## How we read it (open to the user's change)
+- First catch anywhere: he shoves the hero off and runs on. Second catch before the harbour: win at once (ending 1). Otherwise he reaches the ship: three waves, then the hero grabs him (ending 2), even if he was never caught before.
+- The chase can not be lost by being slow: he never gets so far ahead that he is gone for good. 0 health: back at the last lamp, the thief a little ahead.
+- Foes are people: no blood. A beaten one is knocked down, drops what he stole and is out.
+- Beggar thief and pot thrower: 2 hits, like the skeletons. Fat pirate: 3 hits.
+
+## What the user decided after the first pictures (their words)
+- City: "Definitely B, but I would to see more saturated options before committing to it, and I dont the sea to be visible until the end part of the level."
+- Thief: "1 is better but his face is too goofy and i dont want him wearing a red skirt."
+- Beggar: "1" (grey cloak, bright eyes).
+- "Fire pot guy, use 1, but make him juggle like 2. And make his robe a dark blue or green."
+- "Fat pirate, 1 is better, but his head and hat are weird, make his pants with stripes. Make his attack move to clap player when close, and throw barrels when at a distance." (no oar any more)
+- "No need to press anything to catch him." = running into him is a catch.
+- "If you win early you move, the level is complete." = no button to the ship after an early win.
+- Gates: "Sure do gates" = the two gates stay.
+- "And the ship bigger, I was thinking about twice the size of player screen so you dint see it sll at once while playing" = at least 840 px long (two sideways screens of 420).
+
+## Order of work
+1. Looks (three looks of the city, two designs of each person) and the plan of the chase. **The user chooses before anything is built.**
+2. People. 3. City that reacts. 4. Chase, ship and endings. 5. Join, play, judge, fix.
+
+## Technical frame
+Same engine as level one (`src/game`), world colours 0 to 255 of its own, hero 256 to 319, foes 320 to 383, 320 px high, everything made in code. Nothing may depend on a browser address, and saving, sound, touch and full screen should each stay in one place, so that the game can become an app later.

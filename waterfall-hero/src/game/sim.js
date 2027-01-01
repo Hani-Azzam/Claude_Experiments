@@ -163,7 +163,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
       if (S.modeT >= ENDS && S.modeT - DT < ENDS) ev('results');
     }
     if (sim.world) sim.world.step(); hero.after(); if (sim.world) sim.hands.place(); hits();      // [world]
-    if (LV.one) for (const e of S.events) { if (e.type === 'break' && e.material === 'bone' || e.type === 'bonegone') S.bones++; else if (e.type === 'felled' || e.type === 'platbreak' || e.type === 'plank' || (e.type === 'smash' && !(KINDS[e.kind] && KINDS[e.kind].piece))) S.smashed++; }      // [one] for the results
+    if (LV.one) for (const e of S.events) { if (e.type === 'break' && e.material === 'bone' || e.type === 'bonegone') S.bones++; else if (e.type === 'felled' || e.type === 'platbreak' || (e.type === 'plank' && !e.re) || (e.type === 'smash' && !e.re && !(KINDS[e.kind] && KINDS[e.kind].piece))) S.smashed++; }      // [one] for the results; what has grown back (re) counts only the first time
     regrow(); S.tick++; S.t = S.tick * DT; return S;
   }
   const NUM = ['x', 'y', 'vx', 'vy', 'kind', 'standing', 'inWater', 'wet', 'foot', 'tick', 't', 'runTicks', 'mode', 'modeT', 'petalCount', 'checkpoint', 'falls', 'zone', 'wind', 'gate', 'gateT', 'bones', 'smashed'].concat(hero.KEYS), copy = o => JSON.parse(JSON.stringify(o));

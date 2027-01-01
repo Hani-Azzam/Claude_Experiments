@@ -27,7 +27,8 @@
   const PLAY = ONE ? makeLevelOne(LEVEL, ARTS) : typeof makeProving !== 'undefined' ? makeProving(LEVEL, ARTS) : null; if (PLAY) { A.things = addThings(SPRITES, pic('things'), THINGS); if (ONE) addThings(SPRITES, pic('level1'), LEVELART); Object.assign(A.layers, paintWorld(PLAY.LV, SPRITES, A.layers.fg)); }      // [world] the Proving Ground is built from pieces
   const LVL = PLAY ? PLAY.LV : LEVEL, sim = makeSim(LVL, PLAY ? PLAY.GRID : pic('collision').px, ARTS), S = sim.S, R = makeRenderer(A, LVL, PALETTE, SPRITES), pend = [], GRABS = sim.world ? 32 : 0;
   if (typeof MONSTER_TEST !== 'undefined') { A.monsters = PACK.monsters ? addMonsterArt(SPRITES, pic('monsters'), MONSTERART) : null; addMonsters(sim, MONSTER_TEST, A.monsters); sim.reset(); }      // [monsters]
-  if (ONE) { A.monsters = addMonsterArt(SPRITES, pic('monsters'), MONSTERART); addMonsters(sim, PLAY, A.monsters); addStand(sim, PLAY.arena); sim.reset(); }
+  if (ONE) { A.monsters = addMonsterArt(SPRITES, pic('monsters'), MONSTERART); addMonsters(sim, PLAY, A.monsters); addStand(sim, PLAY.arena); }
+  if (PLAY) { addRegrow(sim); sim.reset(); }      // [world] platforms that grow back: regrow.js
   const CAN_RESET = !ONE && !!(sim.monsters || sim.world), view = makeView(sim, R, A, SPRITES, (n, e) => pend.push([n, e])), V = view.V;
 
   // ---- window shapes --------------------------------------------------------------------------------------------
@@ -94,7 +95,7 @@
   /* [one] a phone that cannot keep up: work is the time a picture takes at the moment (ms). Then the small noises in a crowd of things get rarer, they cost as much as a third of the rules */
   const SMALL = { thud: .11, hit: .07, bonehit: .12, crack: .14, needles: .3, cut: .15, monstep: .2, grit: .4, crumble: .25, plank: .1, rustle: .3 }, soft = {}; let work = 0;
   const rare = n => { if (!ONE || work < 10 || !SMALL[n]) return false; const t = V.clock / 120, k = SMALL[n] * Math.min(2, work / 12); if (t - (soft[n] === undefined ? -9 : soft[n]) < k && t >= soft[n]) return true; soft[n] = t; return false; };
-  const sound = (n, e) => { if (e && e.x !== undefined && e.pan === undefined) e.pan = Math.max(-1, Math.min(1, (e.x - V.camx - R.vw / 2) / (R.vw / 2))) * .7; if (sim.world && e && e.x !== undefined) e.far = Math.max(0, Math.abs(e.x - V.camx - R.vw / 2) / R.vw - .5);      // [world] what happens outside the picture is softer
+  const sound = (n, e) => { if (e && e.hush) return; if (e && e.x !== undefined && e.pan === undefined) e.pan = Math.max(-1, Math.min(1, (e.x - V.camx - R.vw / 2) / (R.vw / 2))) * .7; if (sim.world && e && e.x !== undefined) e.far = Math.max(0, Math.abs(e.x - V.camx - R.vw / 2) / R.vw - .5);      // [world] what happens outside the picture is softer
     if (log) log.push([V.clock / 120, n, slim(e)]); if (snd && snd.ctx.state === 'running' && !quiet && !rare(n)) snd.play(n, e, snd.ctx.currentTime + .005); };
   const slim = e => { const o = {}; for (const k of ['v', 'n', 'a', 'surface', 'big', 'kind', 'move', 'material', 'power', 'dir', 'pan', 'id', 'to', 'how', 'from', 'far', 'w', 'h', 'm', 'on', 'size']) if (e && e[k] !== undefined) o[k] = e[k]; return o; };
 

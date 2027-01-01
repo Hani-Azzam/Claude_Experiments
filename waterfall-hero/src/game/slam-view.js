@@ -9,6 +9,16 @@ function readBreaks(img, J) {
   const out = J.platforms.map((d, i) => cut(d, i, false)); if (J.front) out.push(cut(J.front, J.front.of, true)); return out;
 }
 
+/* a platform that will come back (LV.regrow): until it grows, glints wake along the place where it stood and single sparks rise from it, a few at first, more and more towards the end, so that he sees that waiting is worth it.
+   lines: [x0, x1, y at x0, y at x1] in the level; left: seconds until it stands */
+function promise(R, lines, camx, camy, t, left, FOR = 8) {
+  const u = Math.max(0, Math.min(1, (FOR - left) / (FOR - .7))); if (u < .1) return;
+  for (const [x0, x1, y0, y1] of lines) for (let n = Math.ceil((x0 + 1) / 5), x = n * 5; x < x1 - 1; x = ++n * 5) {
+    const y = y0 + (y1 - y0) * (x - x0) / Math.max(1, x1 - x0), X = Math.round(x + (n * 7 % 3) - 1) - camx, Y = Math.round(y) - camy, k = Math.sin(t * 2.3 + n * 2.4) - (.72 - .9 * u); if (k > 0) { R.dot(X, Y, k > .15 ? 24 : 12); if (k > .45) { R.dot(X - 1, Y, 11); R.dot(X + 1, Y, 11); R.dot(X, Y - 1, 11); R.dot(X, Y + 1, 11); } }
+    if (n % 3 === 0) { const q = (t * .5 + n * .37) % 1; if (q < .35 + .6 * u) R.dot(X + Math.round(Math.sin(t * 2 + n) * 1.5), Y - 2 - Math.round(q * 20), q < .4 ? 12 : 11); }
+  }
+}
+
 function makeSlamView(sim, R, SPR, V, fx, A, J) {
   const S = sim.S, LV = sim.LV, { px, anim, rr, hero } = fx, W = LV.w, H = LV.h, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ramp = n => 256 + J.ramps[n], mix = (a, k) => a[0] + (a[1] - a[0]) * k;
   const pieces = [], puffs = [], stones = [], marks = [], st = { line: null, front: null, shake: 0, big: 0, clock: 0, tried: 0, hint: 0, told: 0 }, B = (A.layers.breaks || []).map(b => ({ ...b, full: null, bare: false }));
@@ -58,7 +68,7 @@ function makeSlamView(sim, R, SPR, V, fx, A, J) {
     if (e.type === 'slamtop' && e.armed) V.parts.push({ k: 'star', x: S.x + f * 8, y: S.y - 30, r: 6, t: 0, life: .07, over: 1 });
     if (e.type === 'slamdive') { st.line = { x: S.x, y: S.y - 6, f, t: 0, end: -1, sword: S.blade.at === 'hand' && !(S.grab && S.grab.b >= 0) }; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) puff(S.x + d * rr(2, 8), S.y - rr(0, 10), d * rr(30, 80), -rr(0, 20), rr(1.6, 3), .24, 'water'); }
     if (e.type === 'platbreak') { burst(e); V.stop = Math.max(V.stop, SLAMFX.THROUGH); hero.kick(0, 4); st.shake = Math.max(st.shake, .1); }
-    if (e.type === 'platgrow' || e.type === 'platback') { const p = sim.PLATS[e.i]; for (let i = 0; i < (e.type === 'platback' ? 5 : 9); i++) px(rr(p.x0, p.x1), e.y + rr(-2, 6), rr(-8, 8), -rr(6, 30), e.material === 'crystal' ? 216 + i % 3 : e.material === 'wood' ? 19 : 17 + i % 3, rr(.4, .9), -10); }
+    if (e.type === 'platgrow' || e.type === 'platback') { const p = e.i === undefined ? e : sim.PLATS[e.i]; const n = e.h ? Math.round((p.x1 - p.x0 + e.h) / 12) : 0; for (let i = 0; i < (e.type === 'platback' ? 5 : 9) + n; i++) px(rr(p.x0, p.x1), e.y + rr(-2, e.h || 6), rr(-8, 8), -rr(6, 30), e.material === 'crystal' ? 216 + i % 3 : e.material === 'wood' ? (e.h && i % 3 ? 213 + i % 2 : 19) : e.h && e.material === 'stone' ? 9 + i % 3 : 17 + i % 3, rr(.4, .9), -10); }
     if (e.type === 'slam') {
       const k = k01(e.power), x = e.x + f * (e.armed ? 9 : 5), water = e.surface === 'water', m = water ? 'water' : e.surface === 'wood' ? 'wood' : e.surface === 'stone' ? 'stone' : e.surface === 'crystal' ? 'crystal' : 'moss'; if (st.line) { st.line.end = 0; st.line.t = 0; }
       V.stop = Math.max(V.stop, mix(SLAMFX.STOP, k)); hero.kick(0, mix(SLAMFX.KICK, k)); st.shake = SLAMFX.SHAKE[2] + .12 * k; st.big = mix(SLAMFX.SHAKE, k); st.front = { x: e.x, y: e.y, r: e.r, t: 0, l: S.slam.l, rr: S.slam.rr };
@@ -94,7 +104,7 @@ function makeSlamView(sim, R, SPR, V, fx, A, J) {
   function disc(x, y, r, c, u) { const vw = R.vw, vh = R.vh, fb = R.fb, q = Math.ceil(r), r2 = r * r + .4, gone = clamp((u - .15) / .85, 0, 1); x = Math.round(x); y = Math.round(y); for (let j = Math.max(-q, -y); j <= Math.min(q, vh - 1 - y); j++) for (let i = Math.max(-q, -x); i <= Math.min(q, vw - 1 - x); i++) { const d = i * i + j * j; if (d > r2 || (gone && B8[((y + j) & 7) * 8 + ((x + i) & 7)] < gone * (.5 + d / r2))) continue; const l = -(i * .6 + j) / r; fb[(y + j) * vw + x + i] = l > .78 && gone < .3 ? c[3] : l > .3 ? c[2] : l > -.75 || r < 3 ? c[1] : c[0]; } }
   function block(b, camx, camy) { const t = b.turn, w = t & 1 ? b.h : b.w, h = t & 1 ? b.w : b.h, x = Math.round(b.x - w / 2) - camx, y = Math.round(b.y - h / 2) - camy, fade = b.lie ? Math.min(1, b.lie / .5) : 1; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [u, v] = t === 0 ? [i, j] : t === 1 ? [j, b.h - 1 - i] : t === 2 ? [b.w - 1 - i, b.h - 1 - j] : [b.w - 1 - j, i], c = b.px[v * b.w + u]; if (c !== 255 && (fade >= 1 || B8[(j & 7) * 8 + (i & 7)] < fade)) R.dot(x + i, y + j, c); } }
   /* a platform that is coming back: it thickens out of single dots, from its middle to its ends */
-  function growing(camx, camy) { sim.PLATS.forEach((p, i) => { const g = S.gone[i]; if (!(g > 0 && g < sim.GONE.GROW) || p.x1 < camx - 20 || p.x0 > camx + R.vw + 20) return; const q = picture(i, p.what === 'log' ? sim.logX(LV.logs[p.n], S.t) : undefined), u = 1 - g / sim.GONE.GROW; if (q) for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const v = q.px[y * q.w + x], X = q.x + x - camx, Y = q.y + y - camy; if (v !== 255 && B8[(Y & 7) * 8 + (X & 7)] < u * 1.9 - Math.abs(x / q.w - .5) * 1.8) R.dot(X, Y, v); } }); }
+  function growing(camx, camy) { sim.PLATS.forEach((p, i) => { const g = S.gone[i]; if (LV.regrow && g > sim.GONE.GROW && p.x1 > camx - 20 && p.x0 < camx + R.vw + 20) promise(R, [[p.x0, p.x1, p.y, p.y]], camx, camy, st.clock, g, sim.GONE.FOR); if (!(g > 0 && g < sim.GONE.GROW) || p.x1 < camx - 20 || p.x0 > camx + R.vw + 20) return; const q = picture(i, p.what === 'log' ? sim.logX(LV.logs[p.n], S.t) : undefined), u = 1 - g / sim.GONE.GROW; if (q) for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const v = q.px[y * q.w + x], X = q.x + x - camx, Y = q.y + y - camy; if (v !== 255 && B8[(Y & 7) * 8 + (X & 7)] < u * 1.9 - Math.abs(x / q.w - .5) * 1.8) R.dot(X, Y, v); } }); }
   function cracks(camx, camy) {
     const C = ramp('s1'); for (const m of marks) { const u = m.t / SLAMFX.LIGHT, light = u < 1, show = m.far * Math.min(1, u * 2.2 + .25), fade = Math.min(1, (SLAMFX.MARK - m.t) / 1.5); m.pts.forEach(([a, b, at], i) => { if (at > show) return; const x = m.x + a, y = m.y + b, s = solid(x, y); if (s !== 1) return; if (light) { R.dot(x - camx, y - camy, at < show * .5 ? C : C + 1); if (u < .6 && at < 8 && solid(x + 1, y) === 1) R.dot(x + 1 - camx, y - camy, C + 1); } else if (fade >= 1 || B8[(y & 7) * 8 + (x & 7)] < fade) { R.dot(x - camx, y - camy, m.t < .5 && at < 9 ? C + 3 : INK); if (i % 4 === 0 && solid(x + 1, y + 1) === 1) R.dot(x + 1 - camx, y + 1 - camy, 11); } }); }
   }

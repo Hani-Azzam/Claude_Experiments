@@ -52,7 +52,7 @@ function makeBodies(GRID, W, H, most = MAX_BODIES, ropesMost = MAX_ROPES) {     
   function weigh(b, den) { const area = b.r ? Math.PI * b.r * b.r : 4 * b.hw * b.hh; b.area = area; b.m = Math.max(12, area * den); b.i = b.r ? b.m * b.r * b.r * .5 : b.m * (b.hw * b.hw + b.hh * b.hh) / 3; }
   /* one literal for all of them: every body has the same fields in the same order, which keeps the engine fast */
   const blank = () => ({ on: 1, n: 0, seq: 0, kind: '', sp: '', v: 0, mat: 'stone', mode: 1, x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, hw: 4, hh: 4, r: 0, den: 0, m: 1, i: 1, area: 1, mass: 0, upright: 0, ghost: 0, zz: 0, rest: 0, touch: 0, onBody: 0, ok: false, pace: 999, wetness: 0, sunk: 0, was: 0, skips: 0, fly: 0, c: 1, s: 0, x0: 0, y0: 0, x1: 0, y1: 0, cx: 0, cy: 0, pass: 0, slip: 0, springy: 0,
-    hp: 1, crack: 0, state: 0, piece: 0, dip: 0, dipv: 0, bend: 0, bendv: 0, ring: 0, ringV: 0, burn: 0, heat: 0, char: 0, burning: 0, wob: 0, wobv: 0, noId: 0, tid: 0, hurled: 0, mine: 0, bonk: 0, quiet: 0, age: 0, die: 0, base: 0, mount: -1, drop: 0, deep: 0, ax: 0, ay: 0, inside: 0, brushed: 0, lean: 0, strain: 0, flash: 0, lampless: 0, oil: 0, born: 0, beam: -1, hx: -999, of: -1, tough: 1 });      // of: which entry of the level it came from
+    hp: 1, crack: 0, state: 0, piece: 0, dip: 0, dipv: 0, bend: 0, bendv: 0, ring: 0, ringV: 0, burn: 0, heat: 0, char: 0, burning: 0, wob: 0, wobv: 0, noId: 0, tid: 0, hurled: 0, mine: 0, bonk: 0, quiet: 0, age: 0, die: 0, base: 0, mount: -1, drop: 0, deep: 0, ax: 0, ay: 0, inside: 0, brushed: 0, lean: 0, strain: 0, flash: 0, lampless: 0, oil: 0, born: 0, beam: -1, hx: -999, of: -1, tough: 1, from: -1, old: 0, re: 0, way: 0 });      // of: which entry of the level it is, from: which one it is a piece of; old, re, way: see regrow.js
   function add(o) {
     let i = P.b.findIndex(b => !b.on); if (i < 0) { if (P.b.length < most) { i = P.b.length; P.b.push(null); } else { i = -1; for (let k = 0; k < P.b.length; k++) if (P.b[k].piece && (i < 0 || P.b[k].seq < P.b[i].seq)) i = k; if (i < 0) return null; remove(P.b[i]); } }
     const b = Object.assign(blank(), { n: i, seq: ++P.seq }, o);
@@ -161,7 +161,7 @@ function makeBodies(GRID, W, H, most = MAX_BODIES, ropesMost = MAX_ROPES) {     
   function shake(r, x, y, jx, jy, R = 14) { stir(r); for (let i = 0; i < r.X.length; i++) { const d = Math.abs(r.X[i] - x) + Math.abs(r.Y[i] - y); if (d < R) { const k = 1 - d / R; r.OX[i] -= jx * k * DTB; r.OY[i] -= jy * k * DTB; } } }
   /* cut between point i and i + 1 -> the two parts */
   function cutRope(r, i) {
-    const take = (a, b) => ({ kind: r.kind, len: r.len, X: r.X.slice(a, b), Y: r.Y.slice(a, b), OX: r.OX.slice(a, b), OY: r.OY.slice(a, b), heat: r.heat.slice(a, b - 1), fire: r.fire.slice(a, b - 1), char: r.char.slice(a, b - 1), planks: r.planks ? r.planks.slice(a, b - 1).map(p => Object.assign({}, p)) : null, cut: 1, v: r.v });
+    const take = (a, b) => ({ kind: r.kind, len: r.len, X: r.X.slice(a, b), Y: r.Y.slice(a, b), OX: r.OX.slice(a, b), OY: r.OY.slice(a, b), heat: r.heat.slice(a, b - 1), fire: r.fire.slice(a, b - 1), char: r.char.slice(a, b - 1), planks: r.planks ? r.planks.slice(a, b - 1).map(p => Object.assign({}, p)) : null, cut: 1, v: r.v, of: r.of, re: r.re });
     const n = r.X.length, a = take(0, i + 1), b = take(i + 1, n); a.A = r.A; a.B = { t: 0 }; b.A = { t: 0 }; b.B = r.B; if (r.link >= 0) { P.links[r.link].on = 0; const q = P.links[r.link]; if (P.b[q.b].on) wake(P.b[q.b]); }
     r.on = 0; const out = []; for (const q of [a, b]) if (q.X.length > 1 && (q.A.t || q.B.t || q.planks)) out.push(addRope(q)); return out;
   }
@@ -260,7 +260,7 @@ function makeBodies(GRID, W, H, most = MAX_BODIES, ropesMost = MAX_ROPES) {     
   const copy = o => JSON.parse(JSON.stringify(o));
   return {
     P, on, rnd, rr, sdf, slopeAt, at, add, remove, wake, wakeNear, push, edges, weigh, depthAt, topOver, overRect, addRope, strand, cutRope, deck, press, shake, stir, addPool, surf, poolAt, wave, addFall, part, step,
-    link(b, x, y, ax, ay, len) { P.links.push({ on: 1, b: b.n, x, y, ax, ay, len, acc: 0 }); return P.links.length - 1; },
+    link(b, x, y, ax, ay, len) { const q = { on: 1, b: b.n, x, y, ax, ay, len, acc: 0 }; let i = P.links.findIndex((l, i) => !l.on && !P.ropes.some(r => r.on && r.link === i)); if (i < 0) i = P.links.length; P.links[i] = q; return i; },
     clear() { Object.assign(P, { b: [], ropes: [], links: [], pools: [], falls: [], seq: 0, rng: 4321, tick: 0, warm: [] }); warm = new Map(); },
     save() { P.warm = [...warm]; return copy(P); }, load(o) { Object.assign(P, copy(o)); warm = new Map(P.warm); }
   };

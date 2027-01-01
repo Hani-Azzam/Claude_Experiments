@@ -1,6 +1,6 @@
 # Level one: design and rules
 
-Built: `node build.cjs level1` in `src/game` writes `level-one.html`. Layout and data: `levels/level-one.js`. Last stand: `stand.js`. Automatic player: `levels/champion.js` (`level-one.html#demo` plays itself). Without a browser: `level-game.cjs`. Checks: `level-test.cjs`, `level-page-test.cjs`. Film: `level-film.cjs`. Pictures: `looks/level-one-plan.png` (plan), `looks/level-one-play.png` (played).
+Built: `node build.cjs level1` in `src/game` writes `level-one.html`. Layout and data: `levels/level-one.js`. Last stand: `stand.js`. What grows back: `regrow.js`. Automatic player: `levels/champion.js` (`level-one.html#demo` plays itself). Without a browser: `level-game.cjs`. Checks: `level-test.cjs`, `level-page-test.cjs`. Film: `level-film.cjs`. Pictures: `looks/level-one-plan.png` (plan), `looks/level-one-play.png` (played).
 
 ## Beat chart
 Tension 0 to 5. Numbers are x. Upright the player sees 147 px ahead of a running hero, sideways 268. A swordsman rises at 90 px (121 when he runs), an archer at 126 (145). So upright every heap is seen at least 26 px (sword) or just (archer) before it moves, and its toy always lies before it.
@@ -35,7 +35,26 @@ Each zone adds one idea: throw; what carries them can break; what hangs can fall
 Is it seen in time? Upright, running: first sight of a heap minus the moment it wakes = 147 - 121 = 26 px = 0.24 s for a swordsman, 147 - 145 = 2 px for an archer, and the rise itself takes 1.25 s in full view. Sideways 147 and 123 px. Walking up slowly gives 57 and 21 px upright. The toy is always passed or seen before the heap. Boulders (13): from the edge of the crest, x 4062, the first two heaps are seen upright, all four sideways. The last two come into the picture when they walk up.
 
 ## Ways on
-High and low roads: 2366-2624 (over the wall), 2868-3226 (beams), 566-616 and 1100-1200 (boughs). Every gap of the way on is rock to rock, at most 42 px (he jumps 62). Nothing that can be broken is needed: see Checks. All 22 petals stay within reach of rock and boughs after everything is broken.
+High and low roads: 2366-2624 (over the wall), 2868-3226 (beams), 566-616 and 1100-1200 (boughs). Every gap of the way on is rock to rock, at most 42 px (he jumps 62). Nothing that can be broken is needed: see Checks. All 22 petals stay within reach of rock and boughs after everything is broken. And whatever carries him grows back:
+
+## What carries him comes back (`regrow.js`, `ONE_REGROW`)
+One rule for the player: **a platform that is gone stands again after 8 seconds**, whether it was broken, burnt, cut, tipped over, carried off or thrown away. The fisherman's bridge is the reason: without it only a stone 28 px wide is left in deep water, and half of ordinary players fall in.
+
+| Comes back | Stays broken |
+|---|---|
+| boughs and ledges (`LV.oneway`, `sim.js`, as before); both rope bridges with boards, ropes and posts; slabs on legs; hanging floors; beams and their posts; the big mushroom of the glade | stones, jars, crystals, logs, pines, lamps, soft earth, the cracked wall. They are toys or openings; a wall that came back could shut him in |
+
+- **Clock:** 8 s (`REGROW.FOR`) after the last piece fell, fire or not: when it grows, the flames in its place go out. What hangs or stands on something else comes after that (floor after beam, upper slab after the two lower ones), usually in the same moment. A post or beam that burns through later than what hung on it comes back together with that (`lately`), so the fisherman's bridge burnt down with its lamp is away for 8 s and not for 18.
+- **Sign:** from 1 s after the break glints wake along the place where he could stand, a few at first, then more, and single sparks rise from it (`promise` in `slam-view.js`), also for boughs and ledges of this level. So he sees that waiting is worth it.
+- **Look:** as with the boughs. In the last 0.7 s it thickens out of single dots, floors from the middle to both ends, posts and slabs from the ground up, with a few specks and a soft light; sounds `platgrow`, `platback`. Farther than 320 px from him without any show. The old pieces fade away meanwhile, so there are never two.
+- **Nothing can stop it for ever.** Things and rubble in its place crumble, skeletons do not matter. Only he himself holds it up, as long as it would be put into his body: then it stays half grown around him (`HOLD`, a third of a second before the end), breathes, and is finished as soon as he steps aside. If he walks in when it is almost there, it thins out again. So nothing ever looks finished without carrying him, and the other way round: who comes down on it in the last 0.3 s (`CATCH`) is caught. He never holds up a bridge: boards up to 12 px above his feet take him up, boards that would cut through him wait and the others come back at once. Rubble he stands on stays under his feet until he has left it.
+- **A slab in his hands stays there.** A new one grows at home; the old one is gone about 8 s after he has put it down or thrown it, never under his feet. The same for a leg he takes while the new one is already growing.
+- **Who fell with it stays down.** Skeletons do not come back with a platform, and 8 s are enough for every trick of the fights.
+- **Results:** a thing that has grown back does not count a second time in "things smashed", single boards included. Boughs count every time, as before.
+- **The last stand** keeps its own rule: its two slabs are not in this list.
+- **Something huge in a narrow place** (rock of 34 px, trunk, log on a stepping stone over deep water, on the pillars of the gorge or in the tunnel of the cracked wall, `ways`) crumbles after 8 s, if it was brought there.
+- **In the Proving Ground** only the floating wood of the pool comes back (`LV.regrow` in `levels/proving.js`): the one place there where an ordinary player could not get on without it. Everything else there stays broken until RESET.
+- **Code:** a target like `stand.js`, so RESET, save and load work by themselves. `sim.regrow.state.t[k]` seconds until home k stands again; `of` on a body: which entry of the level it is, `from`: which one it is a piece of.
 
 ## The data
 - `ONE_GROUND` ground from left to right, `ONE_SHAPES` drawn pieces that are ground themselves, `ONE_ROOF`, `ONE_BLOCKS`, `ONE_LEDGES` (one-way), `ONE_WATER`, `ONE_FALLS` (with picture), `ONE_THINGS` and `ONE_ARENA.supply` in the form of `LV.things`, `ONE_LANTERNS`, `ONE_PETALS`, `ONE_SECRETS` (with y0, y1 and what opens them), `ONE_ZONES`, `ONE_SOUND`, `ONE_CAMERA`, `ONE_SCENERY` (pictures of `assets/level1`).
@@ -68,6 +87,7 @@ Everything hangs on `LV.one`; the other three pages do not run any of it. In the
 | 0 health: back at the lantern, everything from there to the next lantern stands again, everybody who still stood is a heap at home (or on the next firm ground). Deep water: back close by, no healing, also when he stands on something that has sunk more than 12 px | `goCheckpoint` in `sim.js`, `again` in `things.js`, `lieDown` in `monsters.js` |
 | A lantern heals when he lights it, comes back to it, or stands at it with nobody up within 220 px | `warm` in `monsters.js` |
 | Boughs and ledges break under a slam and grow back after 8 s, like in the river level ("if there is a platform, it breaks"). The way on never needs them | `LV.oneway` in `level-one.js` |
+| Bridges, slabs, hanging floors, beams and the mushroom grow back in the same way | `regrow.js`, `ONE_REGROW`; `growing` in `things-view.js` |
 | Darkness of the cavern: every colour once more in half and in deep dark, laid over the finished picture where no light falls; eyes, flames, petals and glints shine | `LV.dark`, `ONE_GLOWS`; `shade` in `render.js`, `lamps` in `view.js`, `eyes` in `monsters-view.js` |
 | Camera: hints `up`, `ahead`, `middle`; it looks at the gate while it opens (3.3 s, he stands still) | `ONE_CAMERA`; `WATCH` in `sim.js` |
 | Moon: sideways a little higher, and it fades when rock or a mountain leaves only a sliver of it | `moonFade`, `clearMoon` in `view.js` |
@@ -79,13 +99,14 @@ Everything hangs on `LV.one`; the other three pages do not run any of it. In the
 Options of things: `crystals {ripe: 1}` already cracked; `spike {loose: 1}` falls at a light shaking; `rock {tough: 3.6}` the boulders on the crest survive the way down.
 
 ## Checks (in `src/game`)
-    node level-test.cjs [way feet sword toys world slam back champ crash stand play]   # rules, all together 9 min
+    node level-test.cjs [way feet sword toys world slam back champ crash regrow stand play]   # rules, all together 13 min
     node level-page-test.cjs [folder]                                                # real browser, six window shapes, 4 min
     node level-film.cjs out.mp4                                                      # the automatic player with sound, 3 min
 
-- **way**: everything broken, also boughs and ledges: 1416 places, from each of them there is a way to the gate. With boughs: 1666, and all 22 petals within a jump.
+- **way**: everything broken and nothing grows back, also boughs and ledges: 1417 places, from each of them there is a way to the gate. With boughs: 1666, and all 22 petals within a jump.
 - **sword**: all 14 fights with their second halves won with sword and jump alone, never down. **toys**: 17 toys, each breaks at least what it promises.
 - **back**: down at 25 places with everything around smashed: back at the lantern, beaten ones stay beaten, things stand again, no heap in the air; saved and loaded: the same to the last digit.
+- **regrow**: 16 platforms broken in 5 ways come back in time and whole, also with him at 21 natural waiting places, on rubble in the water, with things, lamps and skeletons in the way, saved and loaded in the middle, 25 times over; a leg taken in the last moment, fire, walking in and falling on while it grows. At every step: nothing grows into him, throws him or pushes him into rock. Then 330 times somebody (`person.cjs`) breaks, lifts and throws for 20 s in one place, and an ordinary person goes on and arrives. `SEEDS=900` for more. 3 to 4 min.
 - **crash**: 24 players of 50 s who smash, lift and throw at random, then a plain runner arrives every time.
 
 ## How long it takes (measured with programs, never with a person)

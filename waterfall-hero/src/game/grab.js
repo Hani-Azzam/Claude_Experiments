@@ -44,7 +44,7 @@ function makeGrab({ S, LV, sim, world, ev }) {
     const G = S.grab; let b = held(); const dir = S.face;
     if (b.deep) world.uproot(b, dir, 0);
     else if (b.kind === 'pine') { const y = b.y1, x = b.x, char = b.char, burn = b.burn; Y.remove(b); world.T.holes.push({ sp: 'hole_pine', x, y, k: 1 }); ev('pulled', { x, y, dir, kind: 'pine', material: 'soil', size: 30 }); b = world.spawn(char ? 'burnt' : 'pulled', x, y - 28, { char, burn }); }
-    else if (b.kind === 'shroom') { const y = b.y1, x = b.x; Y.remove(b); world.T.holes.push({ sp: 'shroom_stub', x, y, k: 0 }); ev('pulled', { x, y, dir, kind: 'shroom', material: 'leaf', size: 14 }); b = world.spawn('cap', x, y - 18); }
+    else if (b.kind === 'shroom') { const y = b.y1, x = b.x; Y.remove(b); world.T.holes.push({ sp: 'shroom_stub', x, y, k: 0 }); ev('pulled', { x, y, dir, kind: 'shroom', material: 'leaf', size: 14 }); const of = b.of; b = world.spawn('cap', x, y - 18); if (b) b.from = of; }
     else if (b.kind === 'boulder') {                                     // he tears the heart out of the outcrop, the rest crumbles
       const x = b.x, y = b.y1, size = world.KINDS.boulder.gives[b.v], wide = b.hw > 20; Y.remove(b); world.T.holes.push({ sp: 'hole' + size, x, y, k: 1, d: size }); ev('pulled', { x, y, dir, kind: 'boulder', material: 'soil', size: size + 4 }); b = world.spawn('rock' + size, x, y - size * .4); if (wide) for (const d of [-1, 1]) { const q = world.spawn(d * dir > 0 ? 'lump' : 'chunk', x + d * 17, y - 8, { sp: d * dir > 0 ? 'rock34_a_p0' : 'rock34_a_p4' }); if (q) { q.vx = d * 60; q.vy = -70; q.va = d * 5; } }
     }
