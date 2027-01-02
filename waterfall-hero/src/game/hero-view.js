@@ -19,7 +19,9 @@ function addHero(SPR, img, J) {
 function makeHeroView(sim, R, SPR, V, fx, J) {
   const S = sim.S, { px, anim, rr, emit } = fx, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ramp = n => 256 + J.ramps[n], LOOPS = new Set(J.loop);
   const st = { arcs: [], flashes: [], lastStep: -1, cape: null, shown: null, hold: 0, t: 0, covered: 0, share: 0 };
-  function kick(x, y) { V.kx = Math.abs(x) > Math.abs(V.kx) ? x : V.kx; V.ky = Math.abs(y) > Math.abs(V.ky) ? y : V.ky; }
+  const off = k => !!sim.world && sim.world.T[k] === false, tossed = x => { if (!off('joltThrow')) kick(x, 0); };      // options on the pause page
+  function kick(x, y) { if ((S.blade.at !== 'hand' && off('joltThrow')) || ((S.slam.wt < .45 || S.slam.at === 'dive' || S.slam.at === 'hit') && off('joltSlam'))) return;      // also what the flying blade or the slam breaks
+    V.kx = Math.abs(x) > Math.abs(V.kx) ? x : V.kx; V.ky = Math.abs(y) > Math.abs(V.ky) ? y : V.ky; }
   const chips = (x, y, n, dir, c, v) => { for (let i = 0; i < n; i++) px(x + rr(-3, 3), y + rr(-5, 5), dir * rr(v * .2, v) + rr(-30, 30), -rr(10, v * .8), c[Math.floor(rr(0, c.length))], rr(.25, .55), 520, { over: 1 }); };
   const held = () => S.blade.at === 'hand';
   /* sprite and frame for this moment */
@@ -31,11 +33,11 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
 
   function onEvent(e) {
     if (e.type === 'swing') st.arcs.push({ m: e.move, f: e.dir, t: 0 });
-    if (e.type === 'throw') { for (let i = 0; i < 9; i++) px(e.x - e.dir * rr(4, 20), e.y + rr(-3, 3), e.dir * rr(40, 260), rr(-16, 16), ramp('s1') + (i & 1), rr(.1, .24), 0, { over: 1 }); kick(-e.dir * 2, 0); }
-    if (e.type === 'bladeout' || e.type === 'bladein') { const right = (e.type === 'bladeout') === (e.dir > 0); st.flashes.push({ right, y: e.y, t: 0 }); if (e.type === 'bladein') kick(e.dir, 0); }
-    if (e.type === 'catch') { st.flashes.push({ x: e.x - e.dir * BLADE.GRIP, y: e.y, t: 0 }); for (let i = 0; i < 9; i++) px(e.x, e.y, e.dir * rr(30, 190), rr(-60, 40), i & 1 ? ramp('s3') + 1 : ramp('s1') + 1, rr(.15, .32), 200, { over: 1 }); kick(e.dir * 2, 0); }
+    if (e.type === 'throw') { for (let i = 0; i < 9; i++) px(e.x - e.dir * rr(4, 20), e.y + rr(-3, 3), e.dir * rr(40, 260), rr(-16, 16), ramp('s1') + (i & 1), rr(.1, .24), 0, { over: 1 }); tossed(-e.dir * 2); }
+    if (e.type === 'bladeout' || e.type === 'bladein') { const right = (e.type === 'bladeout') === (e.dir > 0); st.flashes.push({ right, y: e.y, t: 0 }); if (e.type === 'bladein') tossed(e.dir); }
+    if (e.type === 'catch') { st.flashes.push({ x: e.x - e.dir * BLADE.GRIP, y: e.y, t: 0 }); for (let i = 0; i < 9; i++) px(e.x, e.y, e.dir * rr(30, 190), rr(-60, 40), i & 1 ? ramp('s3') + 1 : ramp('s1') + 1, rr(.15, .32), 200, { over: 1 }); tossed(e.dir * 2); }
     if (e.type === 'hit') {
-      const c = SPARKS[e.material] || SPARKS.flesh; V.stop = Math.max(V.stop, FREEZE[e.move] || .04); for (const a of st.arcs) if (a.m === e.move) a.t = Math.max(a.t, MOVES[a.m].hit * .45); kick(e.dir * (KICK[e.move] || 2), e.move === 'swing3' && !(sim.world && sim.world.T.jolt === false) ? 2 : 0);
+      const c = SPARKS[e.material] || SPARKS.flesh; V.stop = Math.max(V.stop, FREEZE[e.move] || .04); for (const a of st.arcs) if (a.m === e.move) a.t = Math.max(a.t, MOVES[a.m].hit * .45); if (!(off('joltThrow') && e.move === 'blade') && !(off('joltSlam') && /^slam/.test(e.move))) kick(e.dir * (KICK[e.move] || 2), e.move === 'swing3' && !off('jolt') ? 2 : 0);
       if (e.move !== 'slamwave') V.parts.push({ k: 'star', x: e.x, y: e.y, r: 5 + e.power * 2, t: 0, life: .09, over: 1 }); chips(e.x, e.y, 5 + e.power * 3, e.dir, c, 90 + e.power * 35);
     }
     if (e.type === 'break') { const c = SPARKS[e.material] || SPARKS.stone; for (let i = 0; i < 16; i++) V.parts.push({ k: 'chunk', x: e.x + rr(-5, 5), y: e.y + rr(-7, 4), vx: (e.dir || 0) * rr(10, 120) + rr(-50, 50), vy: -rr(40, 170), g: 560, c: c[i % 3], s: i % 3 ? 2 : 3, t: 0, life: rr(.5, .9), over: 1 }); }
@@ -48,7 +50,7 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
   function tick() {
     st.t += DT; st.covered = clamp(st.covered + (st.share > .3 ? DT : -DT * 2), 0, .5); for (let i = st.arcs.length - 1; i >= 0; i--) { st.arcs[i].t += DT; if (st.arcs[i].t > MOVES[st.arcs[i].m].hit + .11) st.arcs.splice(i, 1); }
     for (let i = st.flashes.length - 1; i >= 0; i--) if ((st.flashes[i].t += DT) > .13) st.flashes.splice(i, 1);
-    if (S.act === 'swing3' && S.actT >= .165 && S.actT - DT < .165 && S.ground) { const x = S.x + S.face * 38; anim('dust', x, S.y + 1); chips(x, S.y - 2, 8, S.face, sim.surface() === 'wood' ? SPARKS.wood : [17, 18, 10, 11], 90); if (!(sim.world && sim.world.T.jolt === false)) kick(0, 2); emit('thump', { surface: sim.surface() }); }
+    if (S.act === 'swing3' && S.actT >= .165 && S.actT - DT < .165 && S.ground) { const x = S.x + S.face * 38; anim('dust', x, S.y + 1); chips(x, S.y - 2, 8, S.face, sim.surface() === 'wood' ? SPARKS.wood : [17, 18, 10, 11], 90); if (!off('jolt')) kick(0, 2); emit('thump', { surface: sim.surface() }); }
     if (POSES[S.state].px) { const f = S.frame; if ((f === 1 || f === 5) && f !== st.lastStep) { emit('step', { surface: sim.surface(), n: S.standing, a: f - 1 }); if (sim.surface() === 'water') anim('splash_small', S.x + S.face * 5, S.y - 3, { over: 1 }); } st.lastStep = f; }
     capeStep();
   }

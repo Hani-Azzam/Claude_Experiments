@@ -62,7 +62,7 @@ function addShip(sim, PLAY) {
   function step(dt) {
     s.t += dt; s.rockV += (-s.rock * 46 - s.rockV * 3.2) * dt; s.rock += s.rockV * dt; s.throwT = Math.max(0, s.throwT - dt);      // she rocks like a spring
     const jumped = Math.abs(S.x - s.hx) > 60 && !S.events.some(e => e.type === 'heroback' || e.type === 'respawn'); s.hx = S.x;
-    for (const e of S.events) { if (e.x > D.x0 - 20 && (e.type === 'slam' || e.type === 'netfall' || e.type === 'heapfall')) s.rockV += e.type === 'slam' ? 9 * (e.power || 3) : 26; if (e.type === 'barrelup') { let b = -1; P().all.forEach((p, i) => { if (p.kind === 'pirate' && !out(p) && (b < 0 || Math.abs(p.state.x - e.x) < Math.abs(P().all[b].state.x - e.x))) b = i; }); s.thrower = b; s.throwT = 2.6; } if (e.type === 'barrel') s.throwT = Math.min(s.throwT, .6) || .6; }
+    for (const e of S.events) { if (e.x > D.x0 - 20 && ((e.type === 'slam' && sim.world.T.joltSlam !== false) || e.type === 'netfall' || e.type === 'heapfall')) s.rockV += e.type === 'slam' ? 9 * (e.power || 3) : 26; if (e.type === 'barrelup') { let b = -1; P().all.forEach((p, i) => { if (p.kind === 'pirate' && !out(p) && (b < 0 || Math.abs(p.state.x - e.x) < Math.abs(P().all[b].state.x - e.x))) b = i; }); s.thrower = b; s.throwT = 2.6; } if (e.type === 'barrel') s.throwT = Math.min(s.throwT, .6) || .6; }
     if (S.mode === 'end' || S.mode === 'lost') return;
     if (jumped && S.x > D.x0) { const n = D.begin.filter(x => x <= S.x).length - 1; for (let i = 0; i < Math.min(n, N - 1); i++) fall(i); if (!s.away) cast(); if (n > s.wave && (n > 0 || s.at !== 'fight')) { for (const p of up()) p.state.mode = 'gone'; s.wave = n - 1; s.beaten = n; s.at = 'walk'; } }
     if (!s.away) { if (S.x > D.begin[0] && S.ground) cast(); return; }
