@@ -78,7 +78,7 @@ function makeCityView(sim, R, SPR, V, fx, A) {
       case 'dyesplash': dye(x, y, e.c === 'BLU' ? 'BLU' : e.c, e.v); break;
       case 'flock': for (let i = 0; i < (e.n || 8); i++) { const b = { hx: x, hy: y, x: x + rr(-9, 9), y: y + rr(-8, 8), t: 0, gone: 1 }; birds.push(b); fly(b, rr(0, 1) < .8 ? 1 : -1); b.vx = b.f * rr(60, 170); b.vy = -rr(10, 90); } for (let i = 0; i < 14; i++) spark(x + rr(-12, 12), y, rr(-60, 90), -rr(10, 70), c('CLO', 6), rr(.8, 1.6), 50); break;
       case 'gatedown': puff(x, y, 10, 10, 4); hero.kick(0, 3); bits(x, y - 2, 'stone', 8, 0, 100); break; case 'gatecrack': bits(x, y, 'wood', 9, -d, 130); hero.kick(d * 1.5, 0); break;
-      case 'spring': dips[e.i] = [e.x, e.up ? 9 + e.high * 2 : 2, e.up ? 60 : 0]; if (e.up) for (let i = 0; i < 8 + e.high * 6; i++) spark(e.x + rr(-10, 10), e.y, rr(-60, 60), -rr(20, 110), c('CLO', 6), rr(.3, .6), 300); break;
+      case 'spring': dips[e.i] = [e.x, e.up ? 4 + e.high * 3 : 2, e.up ? 30 + e.high * 15 : 0]; if (e.up) for (let i = 0; i < e.high * 8; i++) spark(e.x + rr(-10, 10), e.y, rr(-60, 60), -rr(20, 110), c('CLO', 6), rr(.3, .6), 300); break;
       case 'cluck': for (let i = 0; i < 5; i++) spark(x, y - 6, rr(-40, 40), -rr(10, 60), c('CLO', 6), rr(.7, 1.3), 60); break;
       case 'tight': for (let i = 0; i < 10; i++) spark(rr(e.x0, e.x1), y + 6, rr(-10, 10), -rr(10, 50), c('LIM', 4), .4, 200); break;
       case 'lantern': for (let i = 0; i < 16; i++) spark(x + rr(-3, 3), y - 26, rr(-30, 30), -rr(20, 90), c('FIR', i & 3), rr(.5, 1), 20, i & 1 ? 2 : 1); break;

@@ -38,7 +38,7 @@ const CITY_PLACES = {
   kilns: [4330], oil: [4290, 4760], melons: [860], carpets: [1290], jars: [2290], doves: [[3460, 118]], nets: [[5700, 5770, 146]], ropes: [[6200, 6290]], casks: [6470],
   dogs: [1780], hens: [888, 905, 922, 1186], splash: [[2008, 2100, 226, 'BLU'], [6018, 6066, 250, 'SAF']], basins: ['VER', 'ULT'], gates: [2610, 5390]
 };
-const CITY = { BACK: 8, GROW: .7, GATE: 14, GATE_H: 70, UP: [330, 540, 610], TANGLE: .7, OIL: 14, FIRE: 4.5, HELP: { orange: 0, apple: 1, fig: 2, cheese: 3 } };
+const CITY = { BACK: 8, GROW: .7, GATE: 14, GATE_H: 70, UP: [110, 410, 500], TANGLE: .7, OIL: 14, FIRE: 4.5, HELP: { orange: 0, apple: 1, fig: 2, cheese: 3 } };
 
 function addCity(sim, PLAY) {
   const S = sim.S, LV = sim.LV, GRID = sim.GRID, world = sim.world, { Y, P, T } = world, rr = Y.rr, W = LV.w, line = PLAY.line, clamp = (v, a, b) => v < a ? a : v > b ? b : v, all = [], PL = CITY_PLACES, roofs = (PLAY.data.platforms || []).filter(p => p[3] === 'roof');
@@ -169,7 +169,7 @@ function addCity(sim, PLAY) {
   /* ---- each step: springing cloth, falling stacks, coming back at a lamp; and the cloth he is caught in ---- */
   const me = fix('hands', 0, { start: { tangle: 0, drop: [] }, box: () => null, hit: () => false, step(s, dt) {
     for (const e of S.events.slice()) {
-      if (e.type === 'land' && S.kind === 2) { const i = plats.find(i => kindOf(i) === 'awning' && S.x > PLATS[i].x0 - 6 && S.x < PLATS[i].x1 + 6 && Math.abs(S.y - PLATS[i].y) < 3); if (i !== undefined && !(S.gone[i] > 0)) { const up = e.slam || e.v > 60, high = e.slam ? 2 : S.prevIn & 4 ? 1 : 0; sim.ev('spring', { i, x: S.x, y: S.y, v: e.v, up: up ? 1 : 0, high }); if (up) { S.ground = false; S.vy = -(high ? CITY.UP[high] : clamp(e.v * .9, CITY.UP[0], 430)); S.jumping = false; S.airT = 0; S.jumpT = 0; S.slam.calm = .16; } } }
+      if (e.type === 'land' && S.kind === 2) { const i = plats.find(i => kindOf(i) === 'awning' && S.x > PLATS[i].x0 - 6 && S.x < PLATS[i].x1 + 6 && Math.abs(S.y - PLATS[i].y) < 3); if (i !== undefined && !(S.gone[i] > 0)) { const up = e.slam || e.v > 200 || (S.prevIn & 4), high = e.slam ? 2 : S.prevIn & 4 ? 1 : 0; sim.ev('spring', { i, x: S.x, y: S.y, v: e.v, up: up ? 1 : 0, high }); if (up) { S.ground = false; S.vy = -(high ? CITY.UP[high] : clamp(e.v * .55, CITY.UP[0], 260)); S.jumping = false; S.airT = 0; S.jumpT = 0; S.slam.calm = .16; } } }
       if (e.type === 'platbreak' && !e.own && plats.includes(e.i)) after(e.i, e.dir);
       if (e.type === 'heroback') { const i = S.checkpoint, a = LV.lanterns[i].x - 70, b = LV.lanterns[i + 1] ? LV.lanterns[i + 1].x + 10 : W; for (const t of all) if (t !== me && t.x >= a && t.x < b && t.name !== 'gate' && t.name !== 'column') t.reset(); pools.state.list = []; s.tangle = 0; }
     }

@@ -370,7 +370,7 @@ function makeWorld(ctx) {
       if (KINDS[b.kind].bouncy && land > 60) { const high = S.prevIn & 4; b.dipv += land * .5 + 60; S.ground = false; S.vy = -(slam ? 610 : high ? 540 : clamp(land * .9, 330, 430)); S.jumping = false; S.airT = 0; S.jumpT = 0; S.slam.calm = .16; say('boing', { x: S.x, y: S.y, v: 1, hero: 1 }); }
     }
     if (S.ground && S.kind === 7) { const r = P.ropes[S.standing]; const q = r && r.on && Y.deck(r, S.x); if (q) { Y.press(r, q.i, q.f, 9 + (land > 60 ? Math.min(230, land * .5) : 0)); if (land > 420) { say('creak', { x: S.x, y: S.y, v: 1 }); } } }
-    if (land) { const s = clamp((land - 430) / 130, 0, 1); if (s > 0) shock(S.x, S.y, .12 + .88 * s); if (land > 200) noise(S.x, .35); } for (const e of S.events) if (e.type === 'swing') noise(S.x + S.face * 20, e.move === 'swing3' ? .5 : .34); else if (e.type === 'throw') noise(S.x + S.face * 30, .5);
+    if (land) { const s = clamp((land - 430) / 130, 0, 1); if (slam && s > 0) shock(S.x, S.y, .12 + .88 * s);      /* only the slam shakes the ground, a landing after a jump does not */ if (land > 200) noise(S.x, .35); } for (const e of S.events) if (e.type === 'swing') noise(S.x + S.face * 20, e.move === 'swing3' ? .5 : .34); else if (e.type === 'throw') noise(S.x + S.face * 30, .5);
     if (S.act === 'swing3' && S.ground && S.actT >= .165 && S.actT - STEP < .165) shock(S.x + S.face * 34, S.y, .5); T.rideN = b && b.on ? b.n : -1; if (b) T.rideX = b.x;
     // water under his feet, and the falls he stands in
     const p = Y.poolAt(S.x), deep = p && S.y > Y.surf(p, S.x) + 1 && S.y < p.bed + 9; if (deep && T.wasPool < 0) { Y.wave(p, S.x, 9, Math.max(40, Math.abs(S.vy) * .5)); } if (deep && Math.abs(S.vx) > 30) Y.wave(p, S.x + sgn(S.vx) * 8, 5, -7); T.wasPool = deep ? 1 : -1;

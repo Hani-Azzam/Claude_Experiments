@@ -7,7 +7,7 @@ Read SHARED-PLAN.md first. Everything here registers with `sim.addTarget` and fo
 ## Principle
 No one-trick objects. Every object is a body with a MATERIAL, a WEIGHT and a state, and the rules belong to the material. So combinations nobody planned also work: a burning log thrown into water goes out, steams and floats.
 
-Each object should answer at least four of these: light swing, heavy swing, flying blade (both passes), hard landing nearby, his weight on it, being lifted, being thrown, being hit by something thrown, water, fire.
+Each object should answer at least four of these: light swing, heavy swing, flying blade (both passes), the shock of a ground slam nearby (an ordinary landing shakes nothing, the user decided), his weight on it, being lifted, being thrown, being hit by something thrown, water, fire.
 
 ## The hero's new action: GRAB (input bit 32)
 He is overpowered: he can lift everything that is marked movable. Weight changes only how long he strains, how far it flies and how hard it hits.
@@ -18,7 +18,7 @@ He is overpowered: he can lift everything that is marked movable. Weight changes
 ## Catalogue for the test level
 | Thing | Material | What it does |
 |---|---|---|
-| Stone slab platform on two posts (48 x 10), also a short one (28 x 10) | stone | stand on it; dips and drops grit under a hard landing; light swings chip it; a heavy swing, slam or thrown rock breaks it into two halves, those into rubble; lift, throw, set down as a platform anywhere; knock a post away and it tilts and falls |
+| Stone slab platform on two posts (48 x 10), also a short one (28 x 10) | stone | stand on it; dips and drops grit under a slam; light swings chip it; a heavy swing, slam or thrown rock breaks it into two halves, those into rubble; lift, throw, set down as a platform anywhere; knock a post away and it tilts and falls |
 | Hanging wooden platform on two ropes (44 x 7) | wood, rope | swings with his weight and with hits; cutting one rope leaves it dangling, cutting both drops it; lift, throw; burns; floats |
 | Rocks in the ground: small (12), medium (20), huge (34) | stone | pull out, throw, bat away with the sword; roll down slopes, bounce, crush, knock others; break into smaller rocks that can be thrown again |
 | Young pine (about 60 tall) and its log | wood, leaf | sways when he passes or swings, drops needles; felled by heavy or repeated cuts and falls in the direction of the hit, can lie as a bridge; pulled out with roots and used as a club or thrown; the log rolls and floats |

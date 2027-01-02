@@ -39,7 +39,9 @@ Hero B unchanged (look, moves, 10 health, blade flies straight like an arrow, gr
 - Last looks, final: "V1 b1". City = V1 "A few bright things" (work/level2/round4/city, LOOK=V1, themes.py). Thief = b1, the old Greek cap with the gold band (work/level2/round4/thief: thief-b1.png, thief.json, cap.js for the live cloth, looks-thief.png). When he stands still the cap must not look like a gnome's hat: let it lie lower and softer on the head.
 
 - After playing: "sometimes I hit enemies with regular attack and it seems like they die on first hit" = one press of the sword gives each enemy at most one hit; what the same swing sends flying does not count for him (both levels; `spared` in monsters.js and people.js). Small bits of broken things no longer hurt anybody unless the hero throws them by hand.
-- "what if we made the shop roofs (idk what they're called) bouncy?" = all eleven awnings carry and throw him up by themselves (57 px), higher with jump held (110), highest after a slam (140), and a slam does not tear them. Three strokes from below or fire still bring them down.
+- "what if we made the shop roofs (idk what they're called) bouncy?" = all eleven awnings carry and throw him up by themselves, and a slam does not tear them. Then: "the awnings are too bouncy" = a small bounce that dies down (21 px), with jump held as high as a jump (63), after a slam about 100. Three strokes from below or fire still bring them down.
+
+- "the hero shakes the ground he falls down from a jump everytime, I dont want that, its enough that he can shake the ground when i does a ground slam" = in every level only the slam shakes picture, ground and things; an ordinary landing makes a little dust and nothing else.
 
 ## Order of work
 1. Looks (three looks of the city, two designs of each person) and the plan of the chase. **The user chooses before anything is built.**

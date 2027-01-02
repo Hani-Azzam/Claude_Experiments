@@ -39,8 +39,8 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
       if (e.move !== 'slamwave') V.parts.push({ k: 'star', x: e.x, y: e.y, r: 5 + e.power * 2, t: 0, life: .09, over: 1 }); chips(e.x, e.y, 5 + e.power * 3, e.dir, c, 90 + e.power * 35);
     }
     if (e.type === 'break') { const c = SPARKS[e.material] || SPARKS.stone; for (let i = 0; i < 16; i++) V.parts.push({ k: 'chunk', x: e.x + rr(-5, 5), y: e.y + rr(-7, 4), vx: (e.dir || 0) * rr(10, 120) + rr(-50, 50), vy: -rr(40, 170), g: 560, c: c[i % 3], s: i % 3 ? 2 : 3, t: 0, life: rr(.5, .9), over: 1 }); }
-    if (e.type === 'land' && e.v > 250 && e.surface !== 'water' && !e.slam) {   // dust and kick grow with the speed of the fall
-      const k = clamp((e.v - 250) / 300, 0, 1), c = e.surface === 'crystal' ? [216, 217] : e.surface === 'wood' ? [30, 31] : [17, 18, 10]; kick(0, e.v > 480 ? 4 : k > .6 ? 1 : 0);
+    if (e.type === 'land' && e.v > 250 && e.surface !== 'water' && !e.slam) {   // dust grows with the speed of the fall; the picture does not shake, only the slam does that
+      const k = clamp((e.v - 250) / 300, 0, 1), c = e.surface === 'crystal' ? [216, 217] : e.surface === 'wood' ? [30, 31] : [17, 18, 10];
       for (let i = 0; i < 4 + k * 12; i++) { const d = i & 1 ? 1 : -1; px(S.x + d * rr(4, 9), S.y - 1, d * rr(30, 60 + 110 * k), -rr(8, 30 + 60 * k), c[i % c.length], rr(.2, .45), 380); } anim('dust', S.x - 7, S.y + 1); anim('dust', S.x + 7, S.y + 1); if (e.v > 480) { anim('dust', S.x - 16, S.y + 1, { t: -.05 }); anim('dust', S.x + 16, S.y + 1, { t: -.05 }); }
     }
     if (e.type === 'respawn') st.cape = null;
