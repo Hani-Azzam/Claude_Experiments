@@ -18,7 +18,7 @@ const MONSTERS = {
 };
 /* how many blows one hit is worth (all others 1), what weighs as much as a medium rock (754; a small one is 271), CLOSE: who stands this near when the slam lands is hit by the blow itself, not by its wave, how far the first blow pushes him back (pixels),
    and how long a heap that was struck needs to stand up. Until its skull is on (two thirds of that) it only jolts: nobody is gone before he has risen */
-const HITS = { slam: 2, heavy: 2, HEAVY: 700, CLOSE: 28 }, KNOCK = { swing1: 8, swing2: 8, swing3: 13, air: 9, blade: 9, arrow: 6, bash: 11, thrown: 11, slamwave: 13, other: 8 }, JOLTED = .65, SKULL_ON = .67;
+const HITS = { slam: 2, heavy: 2, HEAVY: 700, CLOSE: 28 }, KNOCK = { swing1: 8, swing2: 8, swing3: 13, air: 9, blade: 9, arrow: 6, bash: 11, thrown: 11, slamwave: 13, other: 8 }, JOLTED = .65, SKULL_ON = .67, ONE_PRESS = .45;
 /* [one] among things: a strong blow pushes this much farther, and over an edge; how high he steps onto a log or a slab; the fall that breaks him (px a second: 260 is about 35 px); seconds in flames until his bones are black */
 const AMONG = { PUSH: 2.2, STRONG: { swing3: 1, bash: 1, thrown: 1, slamwave: 1, slam: 1 }, RUBBLE: 220, CLIMB: 12, OVER: 38, BREAKS: 260, FIRE: .16, JUMP_DOWN: 40 };
 /* [one] the second half of a fight (after: 1 in the list of the level): seconds of quiet once the last one of the first half has fallen, seconds between two of them, how near to the hero and how far from him one may push up, and how many may be up around him by then */
@@ -120,7 +120,7 @@ function addMonsters(sim, level, ART) {
   function add(kind, x, y, o) {
     const K = MONSTERS[kind], home = { x, y: settle(x, y) }, s = {}, n = all.length, second = WORLD && o && o.after || 0, first = { x: home.x, y: home.y };
     const t = { kind, material: 'bone', state: s, home, K, n: o ? o.g || o.n : 0, second,
-      reset() { Object.assign(s, { kind, mode: ASLEEP, was: ASLEEP, t: 0, x: home.x, y: home.y, face: S.x < home.x ? -1 : 1, hp: K.hp, late: -1, p: 0, clicks: 0, cool: 0, waitT: 0, stuck: 0, turnT: 0, behind: 0, rise: K.rise, jolt: 9, care: false, stuckD: 0, v: 1, hitDone: 0, aimX: 0, aimY: 0, vx: 0, vf: 0, drop: 0, dy: 0, on: -1, onx: 0, sink: 0, soft: 0, shove: 0, heat: 0, char: 0, hunt: 0, poor: 0, chip: 0, hint: 3 + (n * 37 % 50) / 10, hintT: 9, lostT: 0, jaw: 0, tight: 0, beat: 1 + (n * 37 % 50) / 160 }); if (second) { s.mode = GONE; s.due = 1; home.x = first.x; home.y = first.y; } },
+      reset() { Object.assign(s, { kind, mode: ASLEEP, was: ASLEEP, t: 0, x: home.x, y: home.y, face: S.x < home.x ? -1 : 1, hp: K.hp, late: -1, p: 0, clicks: 0, cool: 0, waitT: 0, stuck: 0, turnT: 0, behind: 0, rise: K.rise, jolt: 9, care: false, stuckD: 0, v: 1, hitDone: 0, aimX: 0, aimY: 0, vx: 0, vf: 0, drop: 0, dy: 0, on: -1, onx: 0, sink: 0, soft: 0, shove: 0, heat: 0, char: 0, hunt: 0, poor: 0, chip: 0, cut: 0, cutId: 0, hint: 3 + (n * 37 % 50) / 10, hintT: 9, lostT: 0, jaw: 0, tight: 0, beat: 1 + (n * 37 % 50) / 160 }); if (second) { s.mode = GONE; s.due = 1; home.x = first.x; home.y = first.y; } },
       box() {
         if (s.mode === BROKEN || s.mode === GONE || s.sink) return null; const up = s.mode === ASLEEP ? 0 : s.mode === WAKING ? s.t / s.rise : 1, w = 11 - 4 * up;
         return { x0: s.x - w, x1: s.x + w, y0: s.y - 10 - 20 * up, y1: s.y };
@@ -131,16 +131,17 @@ function addMonsters(sim, level, ART) {
   /* [one] the second half of a fight: who is due now, and where the earth opens for him */
   const beaten = t => t.state.mode === BROKEN || t.state.mode === GONE || t.state.sink > 0, called = n => { for (const q of all) if (q.n === n && !q.second && !beaten(q)) return false; return true; };
   const joined = (a, b, y) => { for (let x = a; Math.abs(x - b) > 8; x += b > a ? 8 : -8) if (ground(x, y - 30, y + 30) < 0) return false; return true; };      // no water and no gap between his place and the other one
-  function spot(t) { const h = t.home; for (const d of [0, 28, -28, 56, -56, 84, -84, 112, -112, 140, -140]) { const x = h.x + d, y = ground(x, h.y - 30, h.y + 30); if (Math.abs(x - S.x) < WAITS.NEAR || y < 0 || ground(x, y - 6, y - 1) >= 0 || !foot(x - 8, y) || !foot(x + 8, y) || inDeep(x, y - 2) || SHALLOW.some(w => x > w.x0 - 8 && x < w.x1 + 8) || Math.abs(y - h.y) > (d ? 12 : 30) || !joined(h.x, x, h.y) || WORLD.rock(x, y) || all.some(o => o !== t && !beaten(o) && Math.abs(o.state.x - x) < 26 && Math.abs(o.state.y - y) < 20)) continue; return [x, y]; } return null; }
+  function spot(t, rough) { const h = t.home; for (const d of [0, 28, -28, 56, -56, 84, -84, 112, -112, 140, -140]) { const x = h.x + d, y = ground(x, h.y - 30, h.y + 30); if (Math.abs(x - S.x) < WAITS.NEAR || y < 0 || ground(x, y - 6, y - 1) >= 0 || (rough ? !foot(x, y) : !foot(x - 8, y) || !foot(x + 8, y)) || inDeep(x, y - 2) || SHALLOW.some(w => x > w.x0 - 8 && x < w.x1 + 8) || Math.abs(y - h.y) > (d ? 12 : 30) || !joined(h.x, x, h.y) || WORLD.rock(x, y) || all.some(o => o !== t && !beaten(o) && Math.abs(o.state.x - x) < 26 && Math.abs(o.state.y - y) < 20)) continue; return [x, y]; } return null; }
   function callUp(dt) {
     M.call = Math.max(0, M.call - dt); if (S.events.some(e => e.type === 'break' && e.material === 'bone' || e.type === 'bonegone')) M.call = Math.max(M.call, WAITS.QUIET); if (M.call > 0 || !fair()) return;
     let up = 0; for (const q of all) if (!beaten(q) && q.state.mode !== ASLEEP && Math.abs(q.state.x - S.x) < 260) up++;
-    for (const t of all) { const s = t.state; if (!t.second || !s.due || up >= WAITS.MOST || Math.abs(t.home.x - S.x) > WAITS.FAR || Math.abs(t.home.y - S.y) > 90 || !called(t.second)) continue; const p = spot(t); if (!p) continue; s.due = 0; s.mode = ASLEEP; s.x = p[0]; s.y = p[1]; s.late = .05; M.call = WAITS.GAP; sim.ev('ambush', { x: s.x, y: s.y, kind: s.kind }); return; }
+    for (const t of all) { const s = t.state; if (!t.second || !s.due || up >= WAITS.MOST || Math.abs(t.home.x - S.x) > WAITS.FAR || Math.abs(t.home.y - S.y) > 90 || !called(t.second)) continue; const p = spot(t, M.held > 1); if (!p) { M.held += dt; continue; } M.held = 0; s.due = 0; s.mode = ASLEEP; s.x = p[0]; s.y = p[1]; s.late = .05; M.call = WAITS.GAP; sim.ev('ambush', { x: s.x, y: s.y, kind: s.kind }); return; }
   }
   const coming = (a, b) => { const t = all.find(t => t.second && t.state.due && t.home.x > a && t.home.x < b && called(t.second)); return t ? t.home.x : 0; };      // for the automatic players: where somebody is still on his way
   function struck(t, h) {
     const s = t.state, K = t.K; if (h.from === 'monster' || s.mode === BROKEN || s.mode === GONE) return false;
-    if (WORLD && h.from === 'thrown' && !h.burst) { const q = WORLD.P.b[h.self]; if (q && q.piece && q.m < AMONG.RUBBLE) { if (s.chip > 0) return false; s.chip = .7; } }      // a shower of rubble is one blow, not ten
+    if (WORLD && h.from === 'thrown' && !h.burst) { const q = WORLD.P.b[h.self]; if (q && q.piece && !(q.hurled > 0) && q.m < HITS.HEAVY) return false; if (q && q.piece && q.m < AMONG.RUBBLE) { if (s.chip > 0) return false; s.chip = .7; } }      // small bits of broken things fly past him; only what the hero threw by hand is a blow, and a shower of it is one, not ten
+    if (WORLD && spared(s, h)) return h.from === 'hero';
     if (/^slam/.test(h.move)) h = Object.assign({}, h, { move: Math.abs(s.x - S.slam.x) < HITS.CLOSE && Math.abs(s.y - S.slam.y) < 12 ? 'slam' : h.move, dir: s.x === S.x ? h.dir : s.x < S.x ? -1 : 1 });                // the slam throws everyone away from the hero, to both sides
     const n = blows(h);
     if (n < 2 && s.hp < 2 && s.mode === WAKING && s.rise < K.rise && s.t / s.rise < SKULL_ON) { s.jolt = 0; say('monhurt', s, { how: 'jolt', dir: h.dir, power: h.power }); return true; }
@@ -150,10 +151,15 @@ function addMonsters(sim, level, ART) {
     else if (s.mode !== WAKING) { s.behind = h.dir === s.face ? 1 : 0; set(s, HURT); s.turnT = 0; s.shove = WORLD && AMONG.STRONG[h.move] ? 1 : 0; s.vx = h.dir * (KNOCK[h.move] || KNOCK.other) * 9.6 * (s.shove ? AMONG.PUSH : 1); }
     say('monhurt', s, { how, dir: h.dir, power: h.power, move: h.move }); return true;
   }
+  /* what the same swing sent flying is no second hit for him, and the other way round: one press, one hit */
+  function spared(s, h) {
+    if (/^(swing|air)/.test(h.move)) { if (s.cutId === h.id) return true; s.cut = ONE_PRESS; return false; }
+    if (h.from !== 'thrown' || h.burst) return false; if (s.cut > 0) return true; if (/^(swing|air)/.test(S.act || '')) s.cutId = S.actId; return false;
+  }
   function blows(h) { if (h.burst) return HITS.heavy; if (HITS[h.move]) return HITS[h.move]; if (h.from !== 'thrown') return 1; const q = h.mass || (sim.world && sim.world.P && sim.world.P.b[h.self] || {}).m; return (q === undefined ? h.power >= 2.5 : q >= HITS.HEAVY) ? HITS.heavy : 1; }
   /* [one] his place in the world of things: he goes with what carries him, his weight rests on it, and when it is gone he falls. true: he is in the air or in the water and does nothing else */
   function carried(t, dt) {
-    const s = t.state; if (s.chip > 0) s.chip -= dt; if (s.dy) s.dy = Math.abs(s.dy) < 110 * dt ? 0 : s.dy - Math.sign(s.dy) * 110 * dt; if (s.sink) return sinks(t, dt);
+    const s = t.state; if (s.chip > 0) s.chip -= dt; if (s.cut > 0) s.cut -= dt; if (s.dy) s.dy = Math.abs(s.dy) < 110 * dt ? 0 : s.dy - Math.sign(s.dy) * 110 * dt; if (s.sink) return sinks(t, dt);
     if (!(s.vf > 0)) {
       const g = ground(s.x, s.y - STEP_UP, s.y + 8); if (g >= 0) {
         if (g !== s.y) { s.dy += s.y - g; s.y = g; } if (!foot(s.x, g)) { const d = foot(s.x - 5, g) ? 1 : foot(s.x + 5, g) ? -1 : 0; if (d && !WORLD.rock(s.x + d, g)) s.x += d * 50 * dt; } if (!under.kind) { s.on = -1; return flames(t, dt); }
@@ -349,7 +355,7 @@ function addMonsters(sim, level, ART) {
   /* ---- what the group shares; runs last, so it has heard everything of this step ---- */
   const LOUD = { slam: 150, hit: 120, break: 130, thump: 110, bladein: 0, smash: 140, crash: 140, impact: 110 };
   const boss = { kind: 'group', material: 'bone', state: M, box: () => null, hit: () => false,
-    reset() { Object.assign(M, { rng: 90210, dice: 777, look: .6, turn: { sword: 0, bow: 0 }, clicks: 6, combo: 0, comboT: 0, black: 0, call: 0 }); const a = level && level.start; if (a) { S.x = a.x; S.y = settle(a.x, a.y); S.foot = S.y; S.zone = a.zone || S.zone; if (a.lantern !== undefined) { S.checkpoint = a.lantern; S.lit[a.lantern] = 1; S.litAt[a.lantern] = -99; } for (const t of all) if (t.state) t.state.face = S.x < t.home.x ? -1 : 1; } },
+    reset() { Object.assign(M, { rng: 90210, dice: 777, look: .6, turn: { sword: 0, bow: 0 }, clicks: 6, combo: 0, comboT: 0, black: 0, call: 0, held: 0 }); const a = level && level.start; if (a) { S.x = a.x; S.y = settle(a.x, a.y); S.foot = S.y; S.zone = a.zone || S.zone; if (a.lantern !== undefined) { S.checkpoint = a.lantern; S.lit[a.lantern] = 1; S.litAt[a.lantern] = -99; } for (const t of all) if (t.state) t.state.face = S.x < t.home.x ? -1 : 1; } },
     step(dt) {
       if (WORLD) callUp(dt); if (S.moveT > .15 || (!S.ground && Math.abs(S.vx) > 50)) M.look += (S.face - M.look) * 1.7 * dt; if (S.events.some(e => e.type === 'heroback' || e.type === 'respawn')) M.look = .6;
       for (const k in M.turn) M.turn[k] = Math.max(0, M.turn[k] - dt); M.clicks = Math.min(6, M.clicks + 30 * dt); M.comboT = Math.max(0, M.comboT - dt);

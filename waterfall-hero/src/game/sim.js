@@ -24,6 +24,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
   function through(kind, n, x, y, slam) {
     if (kind > 5) return sim.world.slamOn(kind, n, x, y, slam); const hit = new Set();
     if (kind === 2) { const xi = Math.floor(x + .5); for (let q = xi - HALF; q < xi + HALF; q++) { const i = OWNER.get(y * W + q); if (i !== undefined && GRID[y * W + q] === 2) hit.add(i); } } else if (kind > 2) hit.add(PLATS['first_' + ['stone', 'lily', 'log'][kind - 3]] + n);
+    /*[two]*/for (const i of hit) if (PLATS[i].kind === 'awning') return 2;/*[/two]*/      // cloth throws him up: city.js
     for (const i of hit) { const p = PLATS[i]; S.gone[i] = GONE.FOR; setCells(p, 0); if (p.what === 'log') { const d = logX(LV.logs[p.n], S.t) - p.x0; p.x0 += d; p.x1 += d; } if (sim.world) sim.world.Y.wakeNear({ x0: p.x0, x1: p.x1, y0: p.y - 2, y1: p.low + 6 }); ev('platbreak', { i, x, y, x0: p.x0, x1: p.x1, material: p.material, kind: p.kind, dir: S.face, power: slam.power }); } return hit.size ? 1 : 0;
   }
   /* they grow back, but never around him */

@@ -33,7 +33,7 @@ function addPeople(sim, PLAY) {
     const K = PEOPLE[q.kind], s = {}, first = { x: q.x, y: q.y }, nr = all.length;
     const p = { kind: q.kind, g: q.g || '', material: 'flesh', state: s, K, nr, away: q.away ? 1 : 0, onOut: null,
       reset() { if (!nr) M.rng = 48271; const y = settle(first.x, first.y); Object.assign(s, { kind: q.kind, nr, mode: q.away ? 'away' : 'sit', was: '', t: 0, x: first.x, y, post: first.x, posty: y, face: S.x < first.x ? -1 : 1, hp: K.hp || 1, lo: 0, hi: W, wake: 0, out: null, plop: 0, late: -1,
-        dy: 0, on: -1, onx: 0, air: 0, vf: 0, vx: 0, drop: 0, top: 0, soft: 0, cool: rr(.1, .4), wait: 0, p: nr * 7 % 30, v: 0, turnT: 0, react: 0, behind: 0, hitDone: 0, stuck: 0, stuckD: 0, chip: 0, high: 0, tell: 2 + nr * 37 % 30 / 10, tellT: 9, jolt: 9, j: nr * .29 % 1, has: 7, hat: 1, safe: 0, slide: 0, dir: 1, angry: 0, quick: 0, fled: 0, drum: 0, ph: 0, char: 0, heat: 0, lost: 0, gaveUp: 0, calm: 0, thanked: 0, pass: 0, over: 0 }); },
+        dy: 0, on: -1, onx: 0, air: 0, vf: 0, vx: 0, drop: 0, top: 0, soft: 0, cool: rr(.1, .4), wait: 0, p: nr * 7 % 30, v: 0, turnT: 0, react: 0, behind: 0, hitDone: 0, stuck: 0, stuckD: 0, chip: 0, cut: 0, cutId: 0, high: 0, tell: 2 + nr * 37 % 30 / 10, tellT: 9, jolt: 9, j: nr * .29 % 1, has: 7, hat: 1, safe: 0, slide: 0, dir: 1, angry: 0, quick: 0, fled: 0, drum: 0, ph: 0, char: 0, heat: 0, lost: 0, gaveUp: 0, calm: 0, thanked: 0, pass: 0, over: 0 }); },
       box() { if (p.kind === 'poor' || beaten(p) || s.safe > 0) return null; const low = s.mode === 'sit' && p.kind === 'beggar' ? 22 : K.h; return { x0: s.x - K.w, x1: s.x + K.w, y0: s.y - low, y1: s.y }; },
       hit(h) { return p.kind === 'pirate' ? fatHit(p, h) : struck(p, h); }, step(dt) { live(p, dt); } };
     p.reset(); all.push(sim.addTarget(p)); return p;
@@ -42,9 +42,14 @@ function addPeople(sim, PLAY) {
   /* ---- hits ---- */
   function blows(h) { if (h.move === 'barrel' || h.burst) return 2; if (HITS[h.move]) return HITS[h.move]; if (h.from !== 'thrown') return 1; const q = h.mass || (WORLD.P.b[h.self] || {}).m; return (q === undefined ? h.power >= 2.5 : q >= HITS.HEAVY) ? HITS.heavy : 1; }
   const near = (p, h) => /^slam/.test(h.move) ? Object.assign({}, h, { move: Math.abs(p.state.x - S.slam.x) < HITS.CLOSE && Math.abs(p.state.y - S.slam.y) < 12 ? 'slam' : h.move, dir: p.state.x === S.x ? h.dir : sgn(p.state.x - S.x) }) : h;
-  function rubble(s, h) { if (h.from !== 'thrown' || h.burst) return false; const q = WORLD.P.b[h.self]; if (q && q.piece && q.m < 220) { if (s.chip > 0) return true; s.chip = .7; } return false; }      // a shower of rubble is one blow
+  function rubble(s, h) { if (h.from !== 'thrown' || h.burst) return false; const q = WORLD.P.b[h.self]; if (q && q.piece && !(q.hurled > 0) && q.m < HITS.HEAVY) return true; if (q && q.piece && q.m < 220) { if (s.chip > 0) return true; s.chip = .7; } return false; }      // small bits of broken things fly past; only what the hero threw by hand is a blow, and a shower of it is one blow
+  /* what the same swing sent flying is no second hit for him, and the other way round: one press, one hit */
+  function spared(s, h) {
+    if (/^(swing|air)/.test(h.move)) { if (s.cutId === h.id) return true; s.cut = ONE_PRESS; return false; }
+    if ((h.from !== 'thrown' && h.move !== 'sail' && h.move !== 'pot') || h.burst || h.move === 'barrel') return false; if (s.cut > 0) return true; if (/^(swing|air)/.test(S.act || '')) s.cutId = S.actId; return false;
+  }
   function struck(p, h) {
-    const s = p.state; if (beaten(p) || rubble(s, h)) return false; h = near(p, h); const n = blows(h), asleep = s.mode === 'sit'; s.jolt = 0; if (asleep) say('personrise', s, { kind: p.kind, how: 'hit' });
+    const s = p.state; if (beaten(p) || rubble(s, h)) return false; if (spared(s, h)) return h.from === 'hero'; h = near(p, h); const n = blows(h), asleep = s.mode === 'sit'; s.jolt = 0; if (asleep) say('personrise', s, { kind: p.kind, how: 'hit' });
     s.hp -= n; if (p.kind === 'potman' && s.has) { say('potdrop', s, { has: s.has, j: s.j, dir: h.dir }); s.has = 0; }
     say('personhurt', s, { kind: p.kind, hp: Math.max(0, s.hp), dir: h.dir, power: h.power, move: h.move, how: asleep ? 'sit' : 'hit' }); if (p.kind === 'potman' && s.hat) { s.hat = 0; say('hatoff', s, { dir: h.dir }); }
     if (s.hp <= 0) { fell(p, h); return true; } const strong = PEOPLE.STRONG[h.move] ? 2.2 : 1; s.behind = h.dir === s.face ? 1 : 0; s.vx = (h.dir || 1) * (KNOCK[h.move] || KNOCK.other) * 9.6 * strong; s.turnT = 0; set(s, 'hurt'); return true;
@@ -58,7 +63,7 @@ function addPeople(sim, PLAY) {
 
   /* ---- his place in the world: he goes with what carries him, and when it is gone he falls. true: he is in the air and does nothing else ---- */
   function carried(p, dt) {
-    const s = p.state; if (s.dy) s.dy = Math.abs(s.dy) < 110 * dt ? 0 : s.dy - sgn(s.dy) * 110 * dt; if (s.chip > 0) s.chip -= dt;
+    const s = p.state; if (s.dy) s.dy = Math.abs(s.dy) < 110 * dt ? 0 : s.dy - sgn(s.dy) * 110 * dt; if (s.chip > 0) s.chip -= dt; if (s.cut > 0) s.cut -= dt;
     if (!s.air) {
       const g = ground(s.x, Math.round(s.y) - 6, Math.round(s.y) + 8); if (g >= 0) {
         if (g !== s.y) { s.dy += s.y - g; s.y = g; } const q = WORLD.floor(s.x, g - 1, g + 2); if (q && q.kind === 6) { const b = WORLD.P.b[q.n]; if (s.on === b.n) { const d = clamp(b.x - s.onx, -4, 4); if (d && !WORLD.rock(s.x + d, s.y)) s.x += d; } s.on = b.n; s.onx = b.x; } else s.on = -1; if (q) WORLD.bear(q.kind, q.n, s.x, p.kind === 'pirate' ? 220 : 90); return flames(p, dt);

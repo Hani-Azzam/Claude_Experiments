@@ -29,7 +29,7 @@ const CITY_PLACES = {
     ['plantpot', 5476], ['crate', 5560], ['basket', 5640], ['tun', 5716], ['crate', 5800], ['amphora', 5884], ['oiljar', 5916], ['crate', 6070], ['basket', 6140], ['plantpot', 6174], ['amphora', 6318, { v: 1 }], ['tun', 6352], ['crate', 6440]],
   stalls: [[400, 0], [556, 1], [1008, 0], [1120, 2], [1700, 1], [1846, 2], [3400, 0], [3622, 1], [4050, 0], [4880, 2], [5230, 0], [5600, 2], [6420, 1]],      // x, what it sells: 0 fruit, 1 bread and cheese, 2 pots
   columns: [[1612, 162], [1640, 162, 1], [1683, 162], [1727, 162], [1770, 162], [1813, 162], [1857, 162], [1900, 162, 1], [1945, 162], [2378, 160], [2414, 160], [2450, 160], [2486, 160], [2522, 160], [2558, 160]],      // x, top, 1: loose
-  awnings: [[98, 180, 172, 0], [478, 566, 174, 0, 470], [2304, 2362, 176, 2], [4236, 4302, 184, 1], [5940, 6006, 182, 0], [5756, 5802, 188, 1]],      // no platforms: [x0, x1, y, colour, peg of its rope]
+  cloth: { 300: 0, 610: 1, 704: 0, 968: 2, 1064: 0, 98: 0, 478: 0, 2304: 2, 4236: 1, 5940: 0, 5756: 1 }, pegs: [[470, 478]],      // colours of the awnings by their x0 (the awnings are platforms, levels/level-two.js); pegs: [x, x0 of the awning that hangs on its rope]
   lines: [[3004, 78, 3126, 76, 3070], [3850, 82, 3972, 84, 3880], [254, 166, 292, 162], [3134, 196, 3168, 198], [3544, 190, 3578, 192], [5453, 176, 5500, 178], [5814, 170, 5872, 172], [6086, 178, 6150, 176]],
   racks: [[5076, 1], [5106, 1], [5136, 1], [5166, 1], [4438, 2], [5020, 3]],      // those with the same number stand in a row
   /* what is only painted still answers a stroke: splinters, dust, a sound. [x0, x1, height, material] */
@@ -38,7 +38,7 @@ const CITY_PLACES = {
   kilns: [4330], oil: [4290, 4760], melons: [860], carpets: [1290], jars: [2290], doves: [[3460, 118]], nets: [[5700, 5770, 146]], ropes: [[6200, 6290]], casks: [6470],
   dogs: [1780], hens: [888, 905, 922, 1186], splash: [[2008, 2100, 226, 'BLU'], [6018, 6066, 250, 'SAF']], basins: ['VER', 'ULT'], gates: [2610, 5390]
 };
-const CITY = { BACK: 8, GROW: .7, GATE: 14, GATE_H: 70, SPRING: 475, TANGLE: .7, OIL: 14, FIRE: 4.5, HELP: { orange: 0, apple: 1, fig: 2, cheese: 3 } };
+const CITY = { BACK: 8, GROW: .7, GATE: 14, GATE_H: 70, UP: [330, 540, 610], TANGLE: .7, OIL: 14, FIRE: 4.5, HELP: { orange: 0, apple: 1, fig: 2, cheese: 3 } };
 
 function addCity(sim, PLAY) {
   const S = sim.S, LV = sim.LV, GRID = sim.GRID, world = sim.world, { Y, P, T } = world, rr = Y.rr, W = LV.w, line = PLAY.line, clamp = (v, a, b) => v < a ? a : v > b ? b : v, all = [], PL = CITY_PLACES, roofs = (PLAY.data.platforms || []).filter(p => p[3] === 'roof');
@@ -73,16 +73,14 @@ function addCity(sim, PLAY) {
   }
   const sway = (s, h, k = 1) => { s.sv += h.dir * (2 + 1.5 * Math.min(4, h.power)) * k; }, B = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 }), fires = (x0, y0, x1, y1) => S.tick % 12 === 0 && world.burns(x0, y0, x1, y1);
 
-  /* ---- awnings: throw him up when he keeps JUMP pressed; three strokes cut them, a slam or fire brings them down on whoever stands below ---- */
+  /* ---- awnings: whoever lands on one is thrown up again, higher with JUMP held, highest after a slam (UP); three strokes or fire bring them down on whoever stands below ---- */
   function clothDown(x0, x1, y, dir) { const g = line((x0 + x1) / 2); sim.ev('clothfall', { x: (x0 + x1) / 2, y, x0, x1, g }); toy('awning', x0 - 4, x1 + 4, 0); crush(x0, x1, g, dir || 1); }
   for (const i of plats.filter(i => kindOf(i) === 'awning')) { const p = PLATS[i]; fix('awning', (p.x0 + p.x1) / 2, { material: 'rope', i, calm: 1, x0: p.x0, x1: p.x1, start: { hp: 4 }, box: () => S.gone[i] > 0 ? null : B(p.x0 + 2, p.y + 3, p.x1 - 2, p.y + 20),
-    hit(h, s) { if (S.ground && Math.abs(S.y - p.y) < 6 && h.from === 'hero') return false; sway(s, h); s.hp -= h.move === 'blade' ? 1 : Math.min(3, h.power); sim.ev('rip', { x: clamp(h.dir > 0 ? h.x1 : h.x0, p.x0, p.x1), y: p.y + 12, dir: h.dir }); if (s.hp <= 0) fell(i, h.dir, h.power, S.x); return true; },
+    hit(h, s) { if (h.from === 'hero' && (/^slam/.test(h.move) || (h.move !== 'blade' && S.y < p.y + 6))) return false; sway(s, h); s.hp -= h.move === 'blade' ? 1 : Math.min(3, h.power); sim.ev('rip', { x: clamp(h.dir > 0 ? h.x1 : h.x0, p.x0, p.x1), y: p.y + 12, dir: h.dir }); if (s.hp <= 0) fell(i, h.dir, h.power, S.x); return true; },
     step(s) { if (S.gone[i] > 0) { s.hp = 4; return; } if (fires(p.x0, p.y, p.x1, p.y + 20)) { s.m += .1; if (s.m > .5) { s.m = 0; sim.ev('ignite', { x: (p.x0 + p.x1) / 2, y: p.y + 8 }); fell(i, 1, 2); } } } }); }
-  for (const [x0, x1, y, c, peg] of PL.awnings) { const t = fix(peg ? 'rope' : 'awning2', peg || (x0 + x1) / 2, { material: 'rope', calm: 1, toy: !!peg, x0, x1, y, c, peg, start: { hp: 4 },
-    box: s => s.m ? null : peg ? B(peg - 7, line(peg) - 50, x1 - 2, line(peg)) : B(x0 + 2, y + 3, x1 - 2, y + 20),
-    hit(h, s) { const at = peg && h.x0 < peg + 7, low = h.y0 < y + 20 && h.x1 > x0; if (!at && !low) return false; sway(s, h); if (peg && spare(h, x0, x1)) return true; s.hp -= at ? 9 : h.move === 'blade' ? 1 : Math.min(3, h.power); if (s.hp <= 0) this.drop(s, h.dir, h.from === 'hero'); return true; },
-    drop(s, dir) { s.m = 1; s.t = 0; S.smashed++; clothDown(x0, x1, y, dir); if (peg) { sim.ev('cutrope', { x: peg, y: line(peg) - 20, kind: 'rope', dir }); toy('rope', x0 - 8, x1 + 12, 1); } },
-    step(s, dt) { if (s.m === 1 && s.t > CITY.BACK) { s.m = 0; s.hp = 4; sim.ev('platback', { x: (x0 + x1) / 2, y, x0, x1, material: 'leaf', hush: 1 }); } else if (!s.m && fires(x0, y, x1, y + 20)) this.drop(s, 1); } }); t.drop = d => t.state.m ? false : (t.o.drop(t.state, d), true); }
+  for (const [peg, from] of PL.pegs) { const i = plats.find(i => kindOf(i) === 'awning' && PLATS[i].x0 === from); if (i === undefined) continue; const { x0, x1, y } = PLATS[i];
+    fix('rope', peg, { material: 'rope', calm: 1, toy: 1, i, x0, x1, y, peg, box: s => s.m ? null : B(peg - 7, line(peg) - 50, peg + 7, line(peg)),
+      hit(h, s) { sway(s, h); if (spare(h, x0, x1)) return true; s.m = 1; fell(i, h.dir, 2); sim.ev('cutrope', { x: peg, y: line(peg) - 20, kind: 'rope', dir: h.dir }); toy('rope', x0 - 8, x1 + 12, 1); return true; }, step(s) { s.m = S.gone[i] > sim.GONE.GROW ? 1 : 0; } }); }
 
   /* ---- scaffolds, shelves and heaps of crates: a third stroke or a few small ones break them as a slam does ---- */
   for (const i of plats.filter(i => /scaffold|shelf|crates/.test(kindOf(i)))) { const p = PLATS[i], low = stacks.find(q => q[0] === i), foot = low ? PLATS[low[1]].y : line(Math.round((p.x0 + p.x1) / 2)); fix('stack', (p.x0 + p.x1) / 2, { i, x0: p.x0, x1: p.x1, start: { hp: 9 }, box: () => S.gone[i] > 0 ? null : B(p.x0 + 2, p.y + 4, p.x1 - 2, foot),
@@ -171,7 +169,7 @@ function addCity(sim, PLAY) {
   /* ---- each step: springing cloth, falling stacks, coming back at a lamp; and the cloth he is caught in ---- */
   const me = fix('hands', 0, { start: { tangle: 0, drop: [] }, box: () => null, hit: () => false, step(s, dt) {
     for (const e of S.events.slice()) {
-      if (e.type === 'land' && S.kind === 2) { const i = plats.find(i => kindOf(i) === 'awning' && S.x > PLATS[i].x0 - 6 && S.x < PLATS[i].x1 + 6 && Math.abs(S.y - PLATS[i].y) < 3); if (i !== undefined && !(S.gone[i] > 0)) { const up = (S.prevIn & 4) && e.v > 150 && S.slam.at !== 'hit'; sim.ev('spring', { i, x: S.x, y: S.y, v: e.v, up: up ? 1 : 0 }); if (up) { S.ground = false; S.vy = -CITY.SPRING; S.jumping = false; S.airT = 0; S.jumpT = 0; S.slam.calm = .16; } } }
+      if (e.type === 'land' && S.kind === 2) { const i = plats.find(i => kindOf(i) === 'awning' && S.x > PLATS[i].x0 - 6 && S.x < PLATS[i].x1 + 6 && Math.abs(S.y - PLATS[i].y) < 3); if (i !== undefined && !(S.gone[i] > 0)) { const up = e.slam || e.v > 60, high = e.slam ? 2 : S.prevIn & 4 ? 1 : 0; sim.ev('spring', { i, x: S.x, y: S.y, v: e.v, up: up ? 1 : 0, high }); if (up) { S.ground = false; S.vy = -(high ? CITY.UP[high] : clamp(e.v * .9, CITY.UP[0], 430)); S.jumping = false; S.airT = 0; S.jumpT = 0; S.slam.calm = .16; } } }
       if (e.type === 'platbreak' && !e.own && plats.includes(e.i)) after(e.i, e.dir);
       if (e.type === 'heroback') { const i = S.checkpoint, a = LV.lanterns[i].x - 70, b = LV.lanterns[i + 1] ? LV.lanterns[i + 1].x + 10 : W; for (const t of all) if (t !== me && t.x >= a && t.x < b && t.name !== 'gate' && t.name !== 'column') t.reset(); pools.state.list = []; s.tangle = 0; }
     }
@@ -184,7 +182,7 @@ function addCity(sim, PLAY) {
   function trick(kind, x) {
     if (kind === 'stall') { const q = nearest(t => t.name === 'stall' && !t.state.m, x, 44); return !!q && q.pull(-1); }
     if (kind === 'shelf') { const q = nearest(t => t.name === 'rack' && !t.state.m, x, 60); return !!q && q.pull(-1); }
-    if (kind === 'awning') { const q = nearest(t => t.name === 'awning' || t.name === 'awning2', x, 110); if (!q) return false; const did = q.name === 'awning' ? fell(q.o.i, -1, 2) : q.drop(-1); if (did && S.x > q.x0 - 30 && S.x < q.x1 + 30 && S.y > line(q.x) - 40) me.state.tangle = CITY.TANGLE; return did; }
+    if (kind === 'awning') { const q = nearest(t => t.name === 'awning', x, 110); if (!q) return false; const did = fell(q.o.i, -1, 2); if (did && S.x > q.x0 - 30 && S.x < q.x1 + 30 && S.y > line(q.x) - 40) me.state.tangle = CITY.TANGLE; return did; }
     if (kind === 'gate') { const i = gates.findIndex(q => Math.abs(q.x - x) < 60); return i >= 0 && shut(i); } return false;
   }
   return { all, toys: all.filter(t => t.toy).map(t => ({ kind: t.name, x: t.x, x0: t.x0, x1: t.x1, state: t.state })), gates: gates.map(q => ({ x: q.x, get shut() { return q.state.m === 1; }, get hp() { return q.state.hp; } })), trick, shut, open, pour, fell, pools: pools.state, me: me.state,
