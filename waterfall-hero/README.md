@@ -1,6 +1,6 @@
 # The Champion at the Moonlit River
 
-Ready to play, in the top folder: `hero-moves-v1.html` (the river level with the hero), `skeleton-fight-v1.html` (the skeletons), `proving-ground-v1.html` (everything that reacts). Level one, everything together, not released yet: `level-one.html` (`node build.cjs level1`, see "Level one" below). Built from `src/game` with `node build.cjs`, `node build.cjs monsters` and `node build.cjs playground`; git ignores those working copies. To release a change, copy the working copy to the top folder as the next version and never overwrite an older one.
+**New here? Read [START-HERE.md](START-HERE.md).** Ready to play, in the top folder of the repository: `level-one-v2.html`, `level-two-v1.html`, and the practice pages `hero-moves-v3.html`, `skeleton-fight-v3.html`, `street-fight-v1.html` (foes of level two), `proving-ground-v3.html` (everything that reacts). The pages `node build.cjs` writes into this folder are working copies and are not stored in git.
 
 `work/` is not stored in git: films, test pictures and one-off helper scripts mentioned below lived there. The lasting tests are in `src/game`.
 

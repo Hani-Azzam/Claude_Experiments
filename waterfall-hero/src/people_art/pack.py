@@ -1,6 +1,6 @@
 """python3 pack.py [people] [thief]  ->  assets/people.png + .json, assets/thief.png + .json (the format of docs/level-two.md). preview: python3 pack.py see NAME ... -> contact sheets in work/level2/build/people"""
 import sys,json,os,time; from tween import *; from PIL import Image
-HERE=os.path.dirname(os.path.abspath(__file__)); AS=os.path.join(HERE,'../../assets/'); OUTD=os.path.join(HERE,'../../work/level2/build/people/')
+HERE=os.path.dirname(os.path.abspath(__file__)); AS=os.path.join(HERE,'../../assets/'); OUTD=os.path.join(HERE,'../../work/level2/build/people/'); os.makedirs(OUTD,exist_ok=True)
 def pack(name,S,extra):
     """S: sprite -> dict(fr=[(right, left or None)], ms, loop, ...)"""
     used=set(); cells=[]
