@@ -35,7 +35,7 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
     if (e.type === 'bladeout' || e.type === 'bladein') { const right = (e.type === 'bladeout') === (e.dir > 0); st.flashes.push({ right, y: e.y, t: 0 }); if (e.type === 'bladein') kick(e.dir, 0); }
     if (e.type === 'catch') { st.flashes.push({ x: e.x - e.dir * BLADE.GRIP, y: e.y, t: 0 }); for (let i = 0; i < 9; i++) px(e.x, e.y, e.dir * rr(30, 190), rr(-60, 40), i & 1 ? ramp('s3') + 1 : ramp('s1') + 1, rr(.15, .32), 200, { over: 1 }); kick(e.dir * 2, 0); }
     if (e.type === 'hit') {
-      const c = SPARKS[e.material] || SPARKS.flesh; V.stop = Math.max(V.stop, FREEZE[e.move] || .04); for (const a of st.arcs) if (a.m === e.move) a.t = Math.max(a.t, MOVES[a.m].hit * .45); kick(e.dir * (KICK[e.move] || 2), e.move === 'swing3' ? 2 : 0);
+      const c = SPARKS[e.material] || SPARKS.flesh; V.stop = Math.max(V.stop, FREEZE[e.move] || .04); for (const a of st.arcs) if (a.m === e.move) a.t = Math.max(a.t, MOVES[a.m].hit * .45); kick(e.dir * (KICK[e.move] || 2), e.move === 'swing3' && !(sim.world && sim.world.T.jolt === false) ? 2 : 0);
       if (e.move !== 'slamwave') V.parts.push({ k: 'star', x: e.x, y: e.y, r: 5 + e.power * 2, t: 0, life: .09, over: 1 }); chips(e.x, e.y, 5 + e.power * 3, e.dir, c, 90 + e.power * 35);
     }
     if (e.type === 'break') { const c = SPARKS[e.material] || SPARKS.stone; for (let i = 0; i < 16; i++) V.parts.push({ k: 'chunk', x: e.x + rr(-5, 5), y: e.y + rr(-7, 4), vx: (e.dir || 0) * rr(10, 120) + rr(-50, 50), vy: -rr(40, 170), g: 560, c: c[i % 3], s: i % 3 ? 2 : 3, t: 0, life: rr(.5, .9), over: 1 }); }
@@ -48,7 +48,7 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
   function tick() {
     st.t += DT; st.covered = clamp(st.covered + (st.share > .3 ? DT : -DT * 2), 0, .5); for (let i = st.arcs.length - 1; i >= 0; i--) { st.arcs[i].t += DT; if (st.arcs[i].t > MOVES[st.arcs[i].m].hit + .11) st.arcs.splice(i, 1); }
     for (let i = st.flashes.length - 1; i >= 0; i--) if ((st.flashes[i].t += DT) > .13) st.flashes.splice(i, 1);
-    if (S.act === 'swing3' && S.actT >= .165 && S.actT - DT < .165 && S.ground) { const x = S.x + S.face * 38; anim('dust', x, S.y + 1); chips(x, S.y - 2, 8, S.face, sim.surface() === 'wood' ? SPARKS.wood : [17, 18, 10, 11], 90); kick(0, 2); emit('thump', { surface: sim.surface() }); }
+    if (S.act === 'swing3' && S.actT >= .165 && S.actT - DT < .165 && S.ground) { const x = S.x + S.face * 38; anim('dust', x, S.y + 1); chips(x, S.y - 2, 8, S.face, sim.surface() === 'wood' ? SPARKS.wood : [17, 18, 10, 11], 90); if (!(sim.world && sim.world.T.jolt === false)) kick(0, 2); emit('thump', { surface: sim.surface() }); }
     if (POSES[S.state].px) { const f = S.frame; if ((f === 1 || f === 5) && f !== st.lastStep) { emit('step', { surface: sim.surface(), n: S.standing, a: f - 1 }); if (sim.surface() === 'water') anim('splash_small', S.x + S.face * 5, S.y - 3, { over: 1 }); } st.lastStep = f; }
     capeStep();
   }

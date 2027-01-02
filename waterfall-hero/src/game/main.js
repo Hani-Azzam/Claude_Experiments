@@ -114,7 +114,15 @@
     if (demoKeys) { inp = demoKeys.next ? demoKeys.next() : demoI < demoKeys.length ? demoKeys[demoI] : 0; demoI++; } return inp;
   }
   function advance() { view.advance(buttons, e => sound(e.type, e)); while (pend.length) { const [n, e] = pend.shift(); if (V.started) sound(n, e); } }
-  function paint() { V.paused = paused; const { pal } = view.draw(), fb = R.fb; if (paused) { for (let i = 0; i < fb.length; i++) fb[i] = B8[((i / R.vw | 0) & 7) * 8 + (i % R.vw & 7)] < .56 ? INK : R.DIM[fb[i]]; R.text('Paused', R.vw >> 1, (R.vh >> 1) - 12, CREAM, { center: true }); R.text(Lx.touch ? 'Tap to continue' : 'Press any key', R.vw >> 1, (R.vh >> 1) + 4, 26, { center: true }); } for (let i = 0; i < fb.length; i++) d32[i] = pal[fb[i]]; cx.putImageData(img, 0, 0); }
+  /* an option on the pause page: does the third sword stroke shake the ground? To try out; the user decides */
+  const JOLT = { w: 148, h: 19 };
+  function option(fb) {
+    if (!sim.world) return; const on = sim.world.T.jolt !== false, w = JOLT.w, h = JOLT.h, x = JOLT.x = (R.vw - w) >> 1, y = JOLT.y = Math.min(R.vh - h - 3, (R.vh >> 1) + 26), put = (i, j, c) => { if (i >= 0 && i < R.vw && j >= 0 && j < R.vh) fb[j * R.vw + i] = c; };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = i === 0 || j === 0 || i === w - 1 || j === h - 1; if (!(e && (i === 0 || i === w - 1) && (j === 0 || j === h - 1))) put(x + i, y + j, e ? 26 : INK); }
+    R.text('Third strike shakes', x + 8, y + 6, CREAM); R.text(on ? 'ON' : 'OFF', x + w - 24, y + 6, on ? CREAM : 26); if (!Lx.touch) R.text('T: change', R.vw >> 1, y + h + 4, 26, { center: true });
+  }
+  function turnJolt() { sim.world.T.jolt = sim.world.T.jolt === false; dirty = true; sound('tap'); }
+  function paint() { V.paused = paused; const { pal } = view.draw(), fb = R.fb; if (paused) { for (let i = 0; i < fb.length; i++) fb[i] = B8[((i / R.vw | 0) & 7) * 8 + (i % R.vw & 7)] < .56 ? INK : R.DIM[fb[i]]; R.text('Paused', R.vw >> 1, (R.vh >> 1) - 12, CREAM, { center: true }); R.text(Lx.touch ? 'Tap to continue' : 'Press any key', R.vw >> 1, (R.vh >> 1) + 4, 26, { center: true }); option(fb); } for (let i = 0; i < fb.length; i++) d32[i] = pal[fb[i]]; cx.putImageData(img, 0, 0); }
   let last = 0, acc = 0; const perf = { n: 0, ms: 0, max: 0 };
   function frame(now) {
     requestAnimationFrame(frame); if (manual) return; let d = Math.min(100, now - last); last = now; const snapd = Math.round(d / (1000 / 120)); if (Math.abs(d - snapd * 1000 / 120) < 1.6) d = snapd * 1000 / 120;
@@ -131,7 +139,7 @@
   const pts = new Map(), at = (x, y) => [(x - Lx.ux) / Lx.css, (y - Lx.uy) / Lx.css], inHit = (b, x, y) => b && Math.abs(x - b.x) <= b.hit && Math.abs(y - b.y) <= b.hit;
   function tapUI(cxx, cyy) {                                       // true if a small button or the panel took the tap
     const [x, y] = at(cxx, cyy); if (inHit(btn.mute, x, y)) { setMute(!muted); if (!muted) sound('tap'); return true; }
-    if (paused) { pause(false); return true; } if (V.started && S.mode !== 'end' && inHit(btn.pause, x, y)) { pause(true); return true; }
+    if (paused) { const gx = x - Lx.ox, gy = y - Lx.oy; if (sim.world && gx > JOLT.x - 6 && gx < JOLT.x + JOLT.w + 6 && gy > JOLT.y - 6 && gy < JOLT.y + JOLT.h + 6) turnJolt(); else pause(false); return true; } if (V.started && S.mode !== 'end' && inHit(btn.pause, x, y)) { pause(true); return true; }
     if (!V.started) { begin(); return true; } if (CAN_RESET && S.mode !== 'end' && inHit(btn.reset, x, y)) { sound('tap'); restart(); return true; }
     if (V.resultsT > 0) { const b = V.button, gx = x - Lx.ox, gy = y - Lx.oy; if (b && gx > b.x - 10 && gx < b.x + b.w + 10 && gy > b.y - 8 && gy < b.y + b.h + 8) { sound('tap'); restart(); } return true; }
     return S.mode === 'end';
@@ -152,7 +160,7 @@
   const KEY = { ArrowLeft: LEFT, KeyA: LEFT, ArrowRight: RIGHT, KeyD: RIGHT, Space: JUMP, ArrowUp: JUMP, ArrowDown: DOWN, KeyS: DOWN, KeyW: JUMP, KeyZ: JUMP, KeyJ: ATTACK, KeyX: ATTACK, KeyK: SPECIAL, KeyC: SPECIAL }; if (GRABS) KEY.KeyL = KEY.KeyF = GRABS;      // [world]
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; if (KEY[e.code] || e.code === 'Enter') e.preventDefault(); if (e.repeat) return; wake(); demoStop(); if (Lx.touch && KEY[e.code] && !pts.size) { Lx.touch = V.touch = false; dirty = true; }
-    if (e.code === 'KeyM') return setMute(!muted); if (e.code === 'KeyR' && CAN_RESET && V.started && !paused) return restart(); if (e.code === 'KeyP' || e.code === 'Escape') return pause(!paused); if (paused) return pause(false); if (!V.started) return begin();
+    if (e.code === 'KeyM') return setMute(!muted); if (e.code === 'KeyR' && CAN_RESET && V.started && !paused) return restart(); if (e.code === 'KeyP' || e.code === 'Escape') return pause(!paused); if (paused && e.code === 'KeyT' && sim.world) return turnJolt(); if (paused) return pause(false); if (!V.started) return begin();
     if (V.resultsT > 0) { if (V.button && (e.code === 'Enter' || e.code === 'Space')) restart(); return; } if (KEY[e.code]) { keys |= KEY[e.code]; tap |= KEY[e.code] & ~3; still = 0; }
   });
   addEventListener('keyup', e => { if (KEY[e.code]) keys &= ~KEY[e.code]; });

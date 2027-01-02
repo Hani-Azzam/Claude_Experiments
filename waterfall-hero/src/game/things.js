@@ -218,8 +218,9 @@ function makeWorld(ctx) {
 
   /* ---- shaking: a hard landing, a slam, a heavy thing coming down. s 0..1 ---- */
   function noise(x, s) { if (s > T.noise) { T.noise = Math.min(1, s); T.noiseX = x; } }
-  function shock(x, y, s, soft) {
-    s = Math.min(1, s); const R = 60 + 130 * s; noise(x, s); if (!soft && s > .25) { say('shock', { x, y, v: num(s) }); if (s > .55 && sdfGround(x, y)) { const d = T.dents.find(d => Math.abs(d.x - x) < 14 && Math.abs(d.y - y) < 6); if (d) d.l = Math.min(3, d.l + 1); else { T.dents.push({ x: Math.round(x), y: Math.round(y), l: s > .9 ? 2 : 0 }); if (T.dents.length > 12) T.dents.shift(); } } }
+  /* still: nothing shakes or hops, only soft earth feels it (the option on the pause page for the third stroke) */
+  function shock(x, y, s, soft, still) {
+    s = Math.min(1, s); const R = 60 + 130 * s; noise(x, s); if (still) { for (const b of P.b) if (b.on && b.kind === 'soft' && Math.abs(b.x - x) < b.hw + 8 && Math.abs(b.y0 - y) < 8) hurt(b, .2 + .35 * s, 0, 2, 0); return; } if (!soft && s > .25) { say('shock', { x, y, v: num(s) }); if (s > .55 && sdfGround(x, y)) { const d = T.dents.find(d => Math.abs(d.x - x) < 14 && Math.abs(d.y - y) < 6); if (d) d.l = Math.min(3, d.l + 1); else { T.dents.push({ x: Math.round(x), y: Math.round(y), l: s > .9 ? 2 : 0 }); if (T.dents.length > 12) T.dents.shift(); } } }
     if (s > .3) for (let i = 0; i < 3; i++) { const X = clamp(Math.round(x + Y.rr(-1, 1) * 45), 4, W - 4); for (let j = Math.round(y) - 30; j > Math.max(8, y - 135); j--) if (GRID[j * W + X] === 1) { say('grit', { x: X, y: j + 1, x0: X - 7, x1: X + 7, v: num(s), material: 'stone' }); break; } }      // dust trickles from the roof
     for (const q of T.trees) { const d = Math.abs(q.x - x); if (!q.gone && d < R && Math.abs(q.y - y) < 60) q.v += sgn(q.x - x) * 26 * s * (1 - d / R); }
     for (const b of P.b) {
@@ -371,7 +372,7 @@ function makeWorld(ctx) {
     }
     if (S.ground && S.kind === 7) { const r = P.ropes[S.standing]; const q = r && r.on && Y.deck(r, S.x); if (q) { Y.press(r, q.i, q.f, 9 + (land > 60 ? Math.min(230, land * .5) : 0)); if (land > 420) { say('creak', { x: S.x, y: S.y, v: 1 }); } } }
     if (land) { const s = clamp((land - 430) / 130, 0, 1); if (slam && s > 0) shock(S.x, S.y, .12 + .88 * s);      /* only the slam shakes the ground, a landing after a jump does not */ if (land > 200) noise(S.x, .35); } for (const e of S.events) if (e.type === 'swing') noise(S.x + S.face * 20, e.move === 'swing3' ? .5 : .34); else if (e.type === 'throw') noise(S.x + S.face * 30, .5);
-    if (S.act === 'swing3' && S.ground && S.actT >= .165 && S.actT - STEP < .165) shock(S.x + S.face * 34, S.y, .5); T.rideN = b && b.on ? b.n : -1; if (b) T.rideX = b.x;
+    if (S.act === 'swing3' && S.ground && S.actT >= .165 && S.actT - STEP < .165) shock(S.x + S.face * 34, S.y, .5, 0, T.jolt === false); T.rideN = b && b.on ? b.n : -1; if (b) T.rideX = b.x;
     // water under his feet, and the falls he stands in
     const p = Y.poolAt(S.x), deep = p && S.y > Y.surf(p, S.x) + 1 && S.y < p.bed + 9; if (deep && T.wasPool < 0) { Y.wave(p, S.x, 9, Math.max(40, Math.abs(S.vy) * .5)); } if (deep && Math.abs(S.vx) > 30) Y.wave(p, S.x + sgn(S.vx) * 8, 5, -7); T.wasPool = deep ? 1 : -1;
     for (const f of P.falls) if (S.x + HALF > f.x0 && S.x - HALF < f.x1 && S.y > f.y0 && S.y - BH < f.y1) { Y.part(f, S.x - HALF, S.x + HALF, S.y - BH - 2, S.y); S.wet = 1; }
