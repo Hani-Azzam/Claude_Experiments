@@ -16,7 +16,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
      PLATS: what: ledge, stone, lily, log; n: its number there; x0 x1 y; cells: its places in the collision map ---- */
   const GONE = { FOR: 8, GROW: .7 }, PLATS = [], OWNER = new Map();
   const platMat = k => /deck|bridge|hollow|nook/.test(k) ? 'wood' : /^(ledge|branch|bough)$/.test(k) ? 'leaf' : k === 'cap' ? 'crystal' : 'stone';
-  (LV.oneway || []).forEach((o, n) => { const p = { what: 'ledge', n, kind: o.kind, material: platMat(o.kind), x0: o.x, x1: o.x + o.y.length, y: Math.min(...o.y), low: Math.max(...o.y), cells: [] }; o.y.forEach((y, i) => { for (let j = 0; j < (o.thick || 1); j++) { const q = (y + j) * W + o.x + i; if (GRID[q] === 2 && !OWNER.has(q)) { p.cells.push(q); OWNER.set(q, PLATS.length); } } }); PLATS.push(p); });
+  (LV.oneway || []).forEach((o, n) => { const p = { what: 'ledge', n, kind: o.kind, material: /*[two]*/o.material || /*[/two]*/platMat(o.kind), x0: o.x, x1: o.x + o.y.length, y: Math.min(...o.y), low: Math.max(...o.y), cells: [] }; o.y.forEach((y, i) => { for (let j = 0; j < (o.thick || 1); j++) { const q = (y + j) * W + o.x + i; if (GRID[q] === 2 && !OWNER.has(q)) { p.cells.push(q); OWNER.set(q, PLATS.length); } } }); PLATS.push(p); });
   for (const [what, list, material] of [['stone', LV.moonstones, 'crystal'], ['lily', LV.lilies, 'leaf'], ['log', LV.logs, 'wood']]) { PLATS['first_' + what] = PLATS.length; list.forEach((s, n) => PLATS.push({ what, n, kind: what, material, x0: what === 'log' ? s.xa : s.x, x1: (what === 'log' ? s.xa : s.x) + s.w, y: s.y, low: s.y, cells: [] })); }
   const gone = (what, n) => S.gone[PLATS['first_' + what] + n] > 0;
   function setCells(p, v) { for (const q of p.cells) GRID[q] = v; }
@@ -44,7 +44,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
       wind: null, inWater: false, wet: 0, foot: LV.spawn.y,
       petals: PETALS.map(() => 0), petalCount: 0, secrets: LV.secrets.map(() => 0),
       lit: LV.lanterns.map(l => l.lit ? 1 : 0), litAt: LV.lanterns.map(l => l.lit ? -99 : 1e9), checkpoint: 0,
-      lilies: LV.lilies.map(() => ({ load: 0, gone: 0 })), gone: PLATS.map(() => 0), falls: 0, zone: 1, gate: 0, gateT: 0, bones: 0, smashed: 0, events: []
+      lilies: LV.lilies.map(() => ({ load: 0, gone: 0 })), gone: PLATS.map(() => 0), falls: 0, zone: 1, gate: 0, gateT: 0, bones: 0, smashed: 0, events: []/*[two]*/, end: ''/*[/two]*/
     });
     hero.reset(); for (const q of targets) { q.seen = []; if (q.t.reset) q.t.reset(); }
     if (sim.world) { sim.world.reset(); sim.hands.reset(); }       // [world]
@@ -79,6 +79,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
   const surface = () => {
     if (S.inWater || (S.slam.at === 'hit' && S.kind < 6 && shallow.some(w => S.x > w.x0 && S.x < w.x1 && S.y > w.y + 1))) return 'water';
     if (S.kind > 5) return sim.world.surface();                    // [world]
+    /*[two]*/if (LV.wood && LV.wood.some(q => S.x > q[0] && S.x < q[1])) return 'wood';/*[/two]*/
     if (S.kind === 3) return 'crystal';
     if (S.kind === 4) return 'leaf';
     if (S.kind === 5) return 'wood';
@@ -135,7 +136,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
     });
     const z = LV.zones.find(z => S.x < z.x1) || LV.zones[LV.zones.length - 1];
     if (z.id > S.zone) { S.zone = z.id; ev('zone', { id: z.id }); }
-    if (S.x > LV.goal.x - 52 && (!LV.arena || S.gate) && S.ground && S.mode === 'play') { S.mode = 'end'; S.modeT = 0; ev('gate', LV.arena ? { how: 'open' } : undefined); }
+    if (/*[two]*/!LV.two && /*[/two]*/S.x > LV.goal.x - 52 && (!LV.arena || S.gate) && S.ground && S.mode === 'play') { S.mode = 'end'; S.modeT = 0; ev('gate', LV.arena ? { how: 'open' } : undefined); }
   }
   function drown(wy) { if (S.slam.at === 'dive') ev('slamsplash', { y: wy, power: S.slam.power, dir: S.face }); S.mode = 'lost'; S.modeT = 0; S.falls++; S.vx = S.vy = 0; S.wet = 1; ev('splash', { big: true, y: wy }); ev('lost'); }
   const BESIDE = 22;                                               // the hero comes back beside the lantern, not in front of it
@@ -148,16 +149,17 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
     S.foot = S.y; S.landT = 9; if (sim.world) sim.world.again(l.x - 70, LV.lanterns[i + 1] ? LV.lanterns[i + 1].x + 10 : W);      // [one] what stood from here to the next lantern stands again
   }
 
-  const WATCH = 3.3, ENDS = LV.one ? 6.6 : 8;                                               // [one] the gate opens: for this long he stands and looks
+  const WATCH = 3.3, ENDS = /*[two]*/LV.two ? LV.ends || 5 : /*[/two]*/LV.one ? 6.6 : 8;                                               // [one] the gate opens: for this long he stands and looks
   const LOST = .85, BACK = 1.25;                                   // seconds: dark at LOST, playable again at BACK
   function step(input) {
-    S.events.length = 0; S.modeT += DT; if (S.gate && S.t - S.gateT < WATCH) input = 0; if (sim.world) { input = sim.hands.filter(input); sim.world.pre(input); }      // [world]
+    S.events.length = 0; S.modeT += DT; if (S.gate && S.t - S.gateT < WATCH) input = 0; /*[two]*/if (sim.two) input = sim.two.input(input); /*[/two]*/if (sim.world) { input = sim.hands.filter(input); sim.world.pre(input); }      // [world]
     if (S.mode === 'play') { hero.move(input, sim.hands && sim.hands.scale()); touchThings(); S.runTicks++; }
     else if (S.mode === 'lost') {
       S.runTicks++;
       if (S.modeT >= LOST && S.modeT - DT < LOST) { goCheckpoint(S.checkpoint, 1); S.wet = 1; ev('respawn'); }
       if (S.modeT >= BACK) { S.mode = 'play'; S.modeT = 0; S.prevIn = input; }
       LV.lilies.forEach((l, i) => { S.lilies[i].gone = 0; S.lilies[i].load = 0; });
+    /*[two]*/} else if (S.mode === 'end' && LV.two) { hero.move(sim.two ? sim.two.ending() : 0, .5); if (S.modeT >= ENDS && S.modeT - DT < ENDS) ev('results');/*[/two]*/
     } else if (S.mode === 'end') {                                // the hero walks on by itself and watches the gate open
       const want = LV.goal.x - 34; hero.move(S.x < want - 1 ? RIGHT : 0, .5); if (S.modeT > 1 && S.face < 0) S.face = 1;
       if (S.modeT >= ENDS && S.modeT - DT < ENDS) ev('results');
@@ -166,7 +168,7 @@ function makeSim(LV, GRID, ART) {                                 // [one] marks
     if (LV.one) for (const e of S.events) { if (e.type === 'break' && e.material === 'bone' || e.type === 'bonegone') S.bones++; else if (e.type === 'felled' || e.type === 'platbreak' || (e.type === 'plank' && !e.re) || (e.type === 'smash' && !e.re && !(KINDS[e.kind] && KINDS[e.kind].piece))) S.smashed++; }      // [one] for the results; what has grown back (re) counts only the first time
     regrow(); S.tick++; S.t = S.tick * DT; return S;
   }
-  const NUM = ['x', 'y', 'vx', 'vy', 'kind', 'standing', 'inWater', 'wet', 'foot', 'tick', 't', 'runTicks', 'mode', 'modeT', 'petalCount', 'checkpoint', 'falls', 'zone', 'wind', 'gate', 'gateT', 'bones', 'smashed'].concat(hero.KEYS), copy = o => JSON.parse(JSON.stringify(o));
+  const NUM = ['x', 'y', 'vx', 'vy', 'kind', 'standing', 'inWater', 'wet', 'foot', 'tick', 't', 'runTicks', 'mode', 'modeT', 'petalCount', 'checkpoint', 'falls', 'zone', 'wind', 'gate', 'gateT', 'bones', 'smashed'/*[two]*/, 'end'/*[/two]*/].concat(hero.KEYS), copy = o => JSON.parse(JSON.stringify(o));
   function save() { const o = {}; for (const k of NUM) o[k] = S[k]; for (const k of ['petals', 'secrets', 'lit', 'litAt']) o[k] = S[k].slice(); o.lilies = S.lilies.map(q => ({ load: q.load, gone: q.gone })); o.blade = Object.assign({}, S.blade); o.slam = Object.assign({}, S.slam); o.gone = S.gone.slice(); o.targets = targets.map(q => ({ seen: q.seen.slice(), state: copy(q.t.state) })); if (sim.world) { o.world = sim.world.save(); o.hands = copy(S.grab); } return o; }
   function load(o) { for (const k of NUM) S[k] = o[k]; for (const k of ['petals', 'secrets', 'lit', 'litAt']) S[k] = o[k].slice(); S.lilies = o.lilies.map(q => ({ load: q.load, gone: q.gone })); S.blade = Object.assign({}, o.blade); S.slam = Object.assign({}, o.slam); S.gone = o.gone.slice(); PLATS.forEach((p, i) => setCells(p, S.gone[i] > 0 ? 0 : 2)); o.targets.forEach((q, i) => { targets[i].seen = q.seen.slice(); Object.assign(targets[i].t.state, copy(q.state)); }); S.events.length = 0; if (sim.world) { sim.world.load(o.world); S.grab = copy(o.hands); } }
   if (LV.world) { sim.world = makeWorld({ S, LV, GRID, sim, ev, ART, addTarget }); sim.hands = makeGrab({ S, LV, sim, world: sim.world, ev }); }      // [world]

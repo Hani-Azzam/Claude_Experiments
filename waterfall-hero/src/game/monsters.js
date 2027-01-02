@@ -61,7 +61,7 @@ function addHealth(sim) {
       if (st.due && S.ground) { st.due = 0; st.downs++; S.mode = 'down'; S.modeT = 0; S.vx = S.vy = 0; S.act = null; sim.ev('herodown', { x: S.x, y: S.y, dir: st.dir }); return; }
       if (st.hurtT < HEALTH.shown && !S.act && S.ground && Math.abs(S.vx) < 20) pose('hurt', null, 0);
     } };
-  const warm = () => S.events.some(e => e.type === 'lantern' || e.type === 'checkpoint') || sim.LV.lanterns.some((l, i) => S.lit[i] && Math.abs(l.x - S.x) < 12 && S.y > l.y - 40 && S.y < l.y + 6) && !(sim.monsters && sim.monsters.all.some(t => !/asleep|broken|gone/.test(t.state.mode) && Math.abs(t.state.x - S.x) < 220));
+  const warm = () => S.events.some(e => e.type === 'lantern' || e.type === 'checkpoint') || sim.LV.lanterns.some((l, i) => S.lit[i] && Math.abs(l.x - S.x) < 12 && S.y > l.y - 40 && S.y < l.y + 6) && !(sim.monsters && sim.monsters.all.some(t => !/asleep|broken|gone/.test(t.state.mode) && Math.abs(t.state.x - S.x) < 220))/*[two]*/ && !(sim.people && sim.people.busy && sim.people.busy(S.x, 220))/*[/two]*/;
   const pose = (name, or, f) => { const n = POSES[name] ? name : or; if (!n) return; if (POSES[name] && name === 'kneel') f = frameAt(POSES[n], S.modeT); S.state = n; S.frame = Math.min(f, POSES[n].hand.length - 1); const h = POSES[n].hand[S.frame]; S.hand.x = S.x + S.face * h[0]; S.hand.y = S.y + h[1]; S.hand.dir = h[2]; S.hand.behind = h[3]; };
   sim.hurtHero = h => {
     if (S.mode !== 'play' || st.safe > 0 || st.due || S.slam.at === 'dive') return false; const dir = h.dir < 0 ? -1 : 1;      // nothing stops him while he dives (0.1 s)

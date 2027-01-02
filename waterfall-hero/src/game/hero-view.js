@@ -129,7 +129,7 @@ function makeHeroView(sim, R, SPR, V, fx, J) {
   }
   function after() {
     const fb = R.fb; let all = 0, hid = 0, show = clamp((st.covered - .2) / .25, 0, .8);
-    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { const v = mask[j * 100 + i]; if (v < 256) continue; all++; const q = (my0 + j) * R.vw + mx0 + i, w = fb[q]; if (w === v) continue; hid++; const wx = mx0 + i + V.camx, wy = my0 + j + V.camy, water = w >= 40 && w < 208; if (water ? (wx * 7 + (Math.floor((wy - st.t * 150) / 9) * 5)) % 11 : B8[(wy & 7) * 8 + (wx & 7)] < show) fb[q] = v; }
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) { const v = mask[j * 100 + i]; if (v < 256/*[two]*/ || sim.LV.two && v > 319/*[/two]*/) continue; all++; const q = (my0 + j) * R.vw + mx0 + i, w = fb[q]; if (w === v) continue; hid++; const wx = mx0 + i + V.camx, wy = my0 + j + V.camy, water = w >= 40 && w < 208; if (water ? (wx * 7 + (Math.floor((wy - st.t * 150) / 9) * 5)) % 11 : B8[(wy & 7) * 8 + (wx & 7)] < show) fb[q] = v; }
     st.share = all ? hid / all : 0;
   }
   /* what the ear needs: where the blade is, and how near; f: 0 on the way out .. 1 close to his hand again */

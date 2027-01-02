@@ -30,6 +30,14 @@ Hero B unchanged (look, moves, 10 health, blade flies straight like an arrow, gr
 - Gates: "Sure do gates" = the two gates stay.
 - "And the ship bigger, I was thinking about twice the size of player screen so you dint see it sll at once while playing" = at least 840 px long (two sideways screens of 420).
 
+## What the user decided after the second and third pictures (their words)
+- City: "Actually I meant less saturated". Then: "B4 looks nice, but I think it would look even better if some elements were still saturated. Im no art expert though." = B4 "Old faded paint" (work/level2/round3) with a few elements in strong colour.
+- "Thief: A, but you have to make his hat look better, and a bit desaturated. Maybe its animation can compensate." Corrected by the user right after: "Sorry I meant B for the thief" = the red cap of round2 (yellow shirt, long dark trousers, purse); his cap is redrawn so that it looks better, a bit less saturated, and lives by its movement.
+- "Fire pot man: A" = dark blue robe, juggles three pots.
+- "Fat pirate: A" = red scarf, black beard with gold rings, striped trousers, clap near, barrels far.
+
+- Last looks, final: "V1 b1". City = V1 "A few bright things" (work/level2/round4/city, LOOK=V1, themes.py). Thief = b1, the old Greek cap with the gold band (work/level2/round4/thief: thief-b1.png, thief.json, cap.js for the live cloth, looks-thief.png). When he stands still the cap must not look like a gnome's hat: let it lie lower and softer on the head.
+
 ## Order of work
 1. Looks (three looks of the city, two designs of each person) and the plan of the chase. **The user chooses before anything is built.**
 2. People. 3. City that reacts. 4. Chase, ship and endings. 5. Join, play, judge, fix.

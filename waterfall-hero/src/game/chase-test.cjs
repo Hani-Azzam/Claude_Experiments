@@ -1,0 +1,23 @@
+/* node chase-test.cjs [runs] [width] [skill,skill] ['{"TRIP2":.3}']   programmed players of different skill play the whole level: how often they catch him in the city, when, how the ship goes. 20 runs of three players take about a minute. Without a browser.
+   All results in one line per player; anything wrong (stuck, never finished) is named and gives exit code 1 */
+const G = require('./level-two-game.cjs'), cp = require('child_process');
+const q = (a, p) => { a = a.slice().sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0; }, f1 = x => Math.round(x * 10) / 10, mean = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+function play(skill, seed, vw, tune, o = {}) {
+  const g = o.g || G.rules('level2', { change: L => { L.data.thief = Object.assign({}, L.data.thief, { tune }); } }), { sim, S, M } = g; sim.reset(); sim.thief.state.rng = 20127 + seed * 7919; const P = M.makeRunner(sim, { skill, seed }), L = { seed, skill, ev: [], hurt: {}, shipT: 0, waves: [], downs: 0, far: 0, n: 0, seen: 0, trips: 0, low: 10 };
+  let n = 0, waveT = 0; if (o.at) sim.two.put(o.at); while (S.mode !== 'end' && n++ < 120 * 420) {
+    sim.view = { x0: S.x - vw * .25, x1: S.x + vw * .75 }; sim.step(P.next()); const t = sim.thief.state;
+    for (const e of S.events) { if (e.type === 'caught') L.ev.push([e.n, S.t, t.x]); else if (e.type === 'herohurt') L.hurt[e.from || '?'] = (L.hurt[e.from || '?'] || 0) + 1; else if (e.type === 'herodown') L.downs++; else if (e.type === 'shipaway') L.shipT = S.t; else if (e.type === 'wave') waveT = S.t; else if (e.type === 'waveover') { L.waves.push(S.t - waveT); } else if (e.type === 'thieftrip') L.trips++; else if (e.type === 'unstuck') L.ev.push([-1, S.t, e.x, e.kind, S.x | 0]); }
+    if (!sim.ship.state.away && t.mode !== 'open') { const d = t.x - S.x; L.n++; if (d < vw * .84 && d > -vw * .16) L.seen++; L.far = Math.max(L.far, d); } else L.low = Math.min(L.low, sim.health.state.hp); if (o.each) o.each(g, n);
+  }
+  return Object.assign(L, { end: S.mode === 'end' ? S.end : '', T: S.t, x: S.x, gold: sim.thief.state.gold, falls: S.falls, where: [S.x | 0, S.y | 0, sim.thief.state.mode, sim.thief.state.x | 0, sim.ship.state.at, sim.ship.state.wave, sim.ship.state.n, sim.ship.up().map(p => [p.kind, p.nr, p.state.mode, p.state.x | 0, p.state.y | 0, p.state.hp].join(' ')).join(', ')] });
+}
+function table(skill, N, vw, tune, from = 1) {
+  const A = []; for (let i = 0; i < N; i++) A.push(play(skill, from + i, vw, tune)); const won = A.filter(a => a.end), early = A.filter(a => a.end === 'early'), ship = A.filter(a => a.end === 'ship'), first = A.map(a => a.ev.find(e => e[0] === 1)).filter(e => e && e[2] < 6700), hurt = {}; for (const a of A) for (const k in a.hurt) hurt[k] = (hurt[k] || 0) + a.hurt[k]; for (const k in hurt) hurt[k] = f1(hurt[k] / N);
+  return { skill, runs: N, never: A.filter(a => !a.end).map(a => [a.seed, ...a.where]), early: f1(early.length / N * 100), earlyX: [q(early.map(a => a.x), .1) | 0, q(early.map(a => a.x), .5) | 0], firstCity: f1(first.length / N * 100), firstT: [f1(q(first.map(e => e[1]), 0)), f1(q(first.map(e => e[1]), .5))], firstX: q(first.map(e => e[2]), .5) | 0, total: f1(q(ship.map(a => a.T), .5)), onShip: f1(q(ship.map(a => a.T - a.shipT), .5)), waves: [0, 1, 2].map(i => f1(q(ship.map(a => a.waves[i] || 0), .5))), hurt, downs: f1(mean(A.map(a => a.downs)) * 10) / 10, low: Math.min(...A.map(a => a.low)), seen: f1(mean(A.map(a => a.seen / a.n)) * 100), gold: f1(mean(won.map(a => a.gold))), trips: f1(mean(A.map(a => a.trips))), unstuck: A.flatMap(a => a.ev.filter(e => e[0] < 0).map(e => [a.seed, ...e.slice(1)])).slice(0, 6), water: f1(mean(A.map(a => a.falls))) };
+}
+module.exports = { play, table };
+if (require.main === module) {
+  const [,, N = 20, vw = 195, who = 'beginner,average,good', tune = '{}', from] = process.argv, T = Date.now();
+  if (from !== undefined) console.log(JSON.stringify(table(who, +N, +vw, JSON.parse(tune), +from)));
+  else { const list = who.split(','), R = []; let left = list.length, bad = 0; list.forEach((k, i) => cp.execFile('node', [__filename, N, vw, k, tune, 1], { maxBuffer: 1e8 }, (e, o, err) => { try { R[i] = JSON.parse(o.trim().split('\n').pop()); } catch (x) { R[i] = { skill: k, error: String(err).slice(0, 600) }; } if (!--left) { for (const r of R) { console.log(JSON.stringify(r)); if (r.error || r.never.length) bad++; } const s = R.filter(r => !r.error); console.log(`early win, all together: ${f1(mean(s.map(r => r.early)))} of 100;  ${((Date.now() - T) / 1000).toFixed(0)} s${bad ? ';  SOMETHING IS WRONG' : ''}`); process.exit(bad ? 1 : 0); } })); }
+}

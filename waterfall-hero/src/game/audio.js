@@ -157,6 +157,7 @@ function makeSound(ctx) {
   };
   if (typeof monsterSounds !== 'undefined') monsterSounds({ ctx, on, bits, white, sfx, blow, pan, osc, hiss, whoosh, sink, steel, kal, bell, felt, plip, F, hz, rnd, chordAt });      // [monsters] bones, bow, arrow, the hero hurt: monsters-sound.js
   const world = typeof makeThingsSound !== 'undefined' ? makeThingsSound({ ctx, rnd, osc, hiss, whoosh, sink, steel, kal, bell, pan, G, F, loop, white, brown, buf, bits, blow, chordAt, hz, hall }) : null;      // [world] stones, wood, water, fire: things-sound.js
+  /*[two]*/const two = typeof twoSounds !== 'undefined' ? twoSounds({ ctx, on, bits, steps, white, brown, buf, loop, sfx, blow, amb, music, hall, pan, osc, hiss, whoosh, sink, steel, kal, bell, felt, plip, F, G, hz, rnd, chordAt, drum }) : null;      // level two: what the teams let sound, see two-sound.js/*[/two]*/
   if (world) { music.gain.value = .62; amb.gain.value = 2; }      // here the things play first voice
-  return { ctx, master, buses: { music, sfx, amb }, setAmb, setBlade, setWorld: world && world.setWorld, musicUntil, musicStart, M, play: (n, e, t) => { if (world && world.play(n, e || {}, t)) return; if (on[n]) on[n](t, e || {}); } };
+  return { ctx, master, buses: { music, sfx, amb }, setAmb/*[two]*/: two ? (a, t) => { setAmb(a, t); two.setAmb(a, t); } : setAmb/*[/two]*/, setBlade, setWorld: world && world.setWorld, musicUntil, musicStart, M, play: (n, e, t) => { if (world && world.play(n, e || {}, t)) return; if (on[n]) on[n](t, e || {}); } };
 }

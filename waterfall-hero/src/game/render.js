@@ -9,7 +9,7 @@ function makeRenderer(A, LV, PAL, SPR) {
 
   // [world] LV.looks: a level built from pieces borrows its colours from parts of the river level: [x here, x there]
   // ---- palette ---------------------------------------------------------------------------------------------------
-  const ZP = LV.looks ? LV.looks.map(([x, at]) => { const Z = PAL.zone_palettes; let k = 0; while (k < Z.length - 2 && at > Z[k + 1].x) k++; const f = Math.max(0, Math.min(1, (at - Z[k].x) / (Z[k + 1].x - Z[k].x))); return { x, colours: Z[k].colours.map((c, i) => c.map((v, j) => v + (Z[k + 1].colours[i][j] - v) * f)) }; }) : PAL.zone_palettes, base = new Float32Array(768), rgb = new Uint8ClampedArray(768), pal32 = new Uint32Array(LV.dark ? 1536 : 512).fill(0xff000000), OWN = A.hero ? A.hero.colours : [];      // from 256 up: the hero's own colours, the same in every zone
+  const ZP = LV.looks ? LV.looks.map(([x, at]) => { const Z = PAL.zone_palettes; let k = 0; while (k < Z.length - 2 && at > Z[k + 1].x) k++; const f = Math.max(0, Math.min(1, (at - Z[k].x) / (Z[k + 1].x - Z[k].x))); return { x, colours: Z[k].colours.map((c, i) => c.map((v, j) => v + (Z[k + 1].colours[i][j] - v) * f)) }; }) : PAL.zone_palettes, base = new Float32Array(768), rgb = new Uint8ClampedArray(768), pal32 = new Uint32Array(/*[two]*/LV.two ? 1024 : /*[/two]*/LV.dark ? 1536 : 512).fill(0xff000000), OWN = A.hero ? A.hero.colours : [];      // from 256 up: the hero's own colours, the same in every zone
   function palette(cx, ms, glow, flare, warm = 0) {
     let k = 0; while (k < ZP.length - 2 && cx > ZP[k + 1].x) k++;
     const a = ZP[k].colours, b = ZP[k + 1].colours, f = Math.max(0, Math.min(1, (cx - ZP[k].x) / Math.max(1, ZP[k + 1].x - ZP[k].x)));
@@ -30,7 +30,7 @@ function makeRenderer(A, LV, PAL, SPR) {
     return pal32;
   }
   // how a colour looks one step brighter in lantern light, and in warm light
-  const LIT = new Uint8Array(256).map((_, i) => i), HOT = new Uint8Array(256).map((_, i) => i), DIM = new Uint16Array(LV.dark ? 1536 : 512).map((_, i) => i < 512 ? i : 1024 + (i & 511));
+  const LIT = new Uint8Array(256).map((_, i) => i), HOT = new Uint8Array(256).map((_, i) => i), DIM = new Uint16Array(/*[two]*/LV.two ? 1024 : /*[/two]*/LV.dark ? 1536 : 512).map((_, i) => /*[two]*/LV.two ? i : /*[/two]*/i < 512 ? i : 1024 + (i & 511));
   for (const [s, n] of [[6, 7], [16, 4], [20, 4], [28, 4], [211, 4], [215, 3], [208, 3]]) for (let i = 0; i < n; i++) { LIT[s + i] = s + Math.min(n - 1, i + 1); DIM[s + i] = s + Math.max(0, i - 1); }
   for (let i = 0; i < 7; i++) HOT[6 + i] = [WARM, WARM, WARM + 1, WARM + 2, WARM + 3, WARM + 3, 32][i];
   for (let i = 0; i < 4; i++) { HOT[211 + i] = WARM + Math.min(3, i); HOT[20 + i] = i > 1 ? WARM : 21 + i; HOT[16 + i] = [17, 18, 19, 19][i]; }

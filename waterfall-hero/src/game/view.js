@@ -22,10 +22,11 @@ function makeView(sim, R, A, SPR, emit) {
   const slam = typeof makeSlamView !== 'undefined' ? makeSlamView(sim, R, SPR, V, { px, anim, rr, emit, hero }, A, A.hero) : null;      // the ground slam, and platforms that break: see slam-view.js
   const things = sim.world ? makeThingsView(sim, R, SPR, V, { px, anim, rr, emit, hero, sprites: A.sprites, layers: () => A.layers }, A.things) : null;      // [world] the living world, see things-view.js
 
+  /*[two]*/const two = LV.two ? makeTwoView(sim, R, SPR, V, { px, anim, rr, emit, hero, slam, things, drops, sprites: A.sprites, snap: () => snap(), say: s => say(s), parts: o => parts(o), lettering: e => lettering(e), monsters: () => monsters }, A) : null;      // level two: everything the teams draw, see two-view.js/*[/two]*/
   const monsters = sim.monsters ? makeMonstersView(sim, R, SPR, V, { px, anim, rr, emit, hero, hero1: A.hero, snap: () => snap() }, A.monsters) : null;      // [monsters] skeletons, see monsters-view.js
 
   function onEvent(e) {
-    const f = S.face; hero.onEvent(e); if (slam) slam.onEvent(e); if (things) things.onEvent(e); if (monsters) monsters.onEvent(e); if (e.type === 'swing') V.attacked = 1; if (e.type === 'throw') V.threw = 1;
+    const f = S.face; hero.onEvent(e); if (slam) slam.onEvent(e); if (things) things.onEvent(e); if (monsters) monsters.onEvent(e); /*[two]*/if (two) two.onEvent(e); /*[/two]*/if (e.type === 'swing') V.attacked = 1; if (e.type === 'throw') V.threw = 1;
     if (e.type === 'jump') { anim('dust', S.x - f * 3, S.y + 1); if (e.surface === 'water') drops(S.x, S.y - 4, 8, 90); if (!V.jumped) V.jumped = 1; }
     if (e.type === 'land' && e.v > 90) { if (e.surface === 'water') anim('splash_small', S.x, S.y - 3, { over: 1 }); else if (e.v <= 250) anim('dust', S.x, S.y + 1); if (e.surface === 'crystal') anim('sparkle', S.x, S.y + 2); if (e.kind === 4 || e.kind === 5) anim('ripple', S.x, S.y + 8); }
     if (e.type === 'turn') anim('dust', S.x + f * -4, S.y + 1);
@@ -59,17 +60,17 @@ function makeView(sim, R, A, SPR, emit) {
   const say = s => { V.zoneName = s; V.zoneT = 0; };
 
   // ---- camera -------------------------------------------------------------------------------------------------
-  const wantS = () => { if (S.mode === 'end') return (wide() ? .44 : .40) * R.vw - (LV.goal.x - 34 - S.x) * 0; const k = wide() ? 36 : 30, h = seen(); if (h && h.middle) return (.5 - .07 * V.look) * R.vw; if (h && h.ahead && !wide()) return .4 * R.vw - (k + h.ahead) * V.look; return (wide() ? .42 : .4) * R.vw - k * V.look; };
+  const wantS = /*[two]*/(f => () => two ? two.wantS(f()) : f())(/*[/two]*/() => { if (S.mode === 'end') return (wide() ? .44 : .40) * R.vw - (LV.goal.x - 34 - S.x) * 0; const k = wide() ? 36 : 30, h = seen(); if (h && h.middle) return (.5 - .07 * V.look) * R.vw; if (h && h.ahead && !wide()) return .4 * R.vw - (k + h.ahead) * V.look; return (wide() ? .42 : .4) * R.vw - k * V.look; }/*[two]*/)/*[/two]*/;
   function wantY() {
     const free = 320 - R.vh; if (free <= 0) return 0;
     if (S.ground && Math.abs(S.foot - V.ref) > 11) V.ref = S.foot; let y = clamp(V.ref - .674 * R.vh, 0, free);        // small steps do not move the camera
-    const h = seen(); if (h && h.up && wide()) y = clamp(y - h.up, 0, free); const w = clamp((310 - S.x) / 80, 0, 1); y = y * (1 - ease(w)) + .6 * free * ease(w);
+    const h = seen(); if (h && h.up && wide()) y = clamp(y - h.up, 0, free); const w = /*[two]*/LV.two ? 0 : /*[/two]*/clamp((310 - S.x) / 80, 0, 1); y = y * (1 - ease(w)) + .6 * free * ease(w);
     const top = Math.min(58, R.vh * .3), bot = Math.min(50, R.vh * .27);
     if (!S.ground || S.mode === 'lost') { if (S.y - y < top) y = S.y - top; if (S.y - y > R.vh - bot * .8) y = S.y - R.vh + bot * .8; }
     return clamp(y, 0, free);
   }
   function snap() { V.look = .6; V.ref = S.foot; V.s = wantS(); V.fy = wantY(); V.lastX = S.x; place(); }
-  function place() { V.camx = clamp(Math.floor(S.x + .5) - Math.round(V.s), 0, sim.LV.w - R.vw); V.camy = clamp(Math.round(V.fy), 0, Math.max(0, 320 - R.vh)); if (WATCH && S.gate && S.t - S.gateT < WATCH) { const t = S.t - S.gateT, k = ease(t / .7) * ease((WATCH - t) / .7); V.camx = Math.round(V.camx + (clamp(LV.goal.x - .56 * R.vw, 0, sim.LV.w - R.vw) - V.camx) * k); } }      // the gate opens before his eyes
+  function place() { V.camx = clamp(Math.floor(S.x + .5) - Math.round(V.s), 0, sim.LV.w - R.vw); V.camy = clamp(Math.round(V.fy), 0, Math.max(0, 320 - R.vh)); if (WATCH && S.gate && S.t - S.gateT < WATCH) { const t = S.t - S.gateT, k = ease(t / .7) * ease((WATCH - t) / .7); V.camx = Math.round(V.camx + (clamp(LV.goal.x - .56 * R.vw, 0, sim.LV.w - R.vw) - V.camx) * k); } /*[two]*/if (two) two.place(); /*[/two]*/}      // the gate opens before his eyes
   function camera() {
     const dx = S.x - V.lastX; V.lastX = S.x; const aim = things && things.aim();      // [world] the camera looks after what he throws, as far as he stays in the picture himself
     const going = S.moveT > .15 || (!S.ground && Math.abs(S.vx) > 50);
@@ -117,7 +118,7 @@ function makeView(sim, R, A, SPR, emit) {
     V.glow = Math.max(0, V.glow - DT * .5); const end = S.mode === 'end' ? ease((S.modeT - 1.6) / 2.5) : 0; V.flare = Math.max(end, V.flare - DT * .32);
     V.hudPop += DT; V.zoneT += DT; if (V.started) { V.titleFade = Math.max(0, V.titleFade - DT * 1.6); V.hud = Math.min(1, V.hud + DT * .8); if (Math.abs(S.vx) > 20) V.moved = 1; }
     V.resultsT = S.mode === 'end' && S.modeT > sim.END_RESULTS ? V.resultsT + DT : 0;
-    hero.tick(); if (slam) slam.tick(); if (things) things.tick(); if (monsters) monsters.tick(); if (LV.one) { const up = sim.monsters.all.filter(t => !/asleep|broken|gone/.test(t.state.mode) && Math.abs(t.state.x - S.x) < 260).length, st = sim.stand && /rising|fight|rest/.test(sim.stand.at) ? .45 + .2 * sim.stand.wave : 0, want = S.mode === 'play' ? Math.min(1, Math.max(st, up ? .3 + .14 * up : 0)) : 0; V.drive = (V.drive || 0) + (want - (V.drive || 0)) * DT * (want > (V.drive || 0) ? 3 : .45); } life(); camera();
+    hero.tick(); if (slam) slam.tick(); if (things) things.tick(); if (monsters) monsters.tick(); if (LV.one/*[two]*/ && !LV.two/*[/two]*/) { const up = sim.monsters.all.filter(t => !/asleep|broken|gone/.test(t.state.mode) && Math.abs(t.state.x - S.x) < 260).length, st = sim.stand && /rising|fight|rest/.test(sim.stand.at) ? .45 + .2 * sim.stand.wave : 0, want = S.mode === 'play' ? Math.min(1, Math.max(st, up ? .3 + .14 * up : 0)) : 0; V.drive = (V.drive || 0) + (want - (V.drive || 0)) * DT * (want > (V.drive || 0) ? 3 : .45); } /*[two]*/if (two) two.tick(); /*[/two]*/life(); camera();
   }
   /* One beat of the clock, the same for the page, the film and the pictures. A hit holds the world for a moment (V.stop): the rules simply
      are not stepped then, so a recorded run stays exact. next() gives the buttons, heard(e) gets every event. false = held. */
@@ -127,10 +128,11 @@ function makeView(sim, R, A, SPR, emit) {
     if (V.started) { sim.view = { x0: V.camx, x1: V.camx + R.vw }; sim.step(next()); if (heard) for (const e of S.events) heard(e); } tick(); return true;
   }
   function start() { V.started = true; V.zoneT = -.7; V.zoneName = LV.zones[S.zone - 1].name; }
-  function reset() { seed = 7; Object.assign(V, { parts: [], rings: [], started: false, titleFade: 1, title: 1, hud: 0, zoneT: 99, glow: 0, flare: 0, wetFx: 0, resultsT: 0, moved: 0, jumped: 0, attacked: 0, threw: 0, clock: 0 }); hero.reset(); if (slam) { slam.reset(); slam.st.tried = slam.st.told = 0; } if (things) things.reset(); if (monsters) monsters.reset(); for (const g of frogs) { g.x = g.hx; g.y = g.hy; g.st = 0; } snap(); }
+  function reset() { seed = 7; Object.assign(V, { parts: [], rings: [], started: false, titleFade: 1, title: 1, hud: 0, zoneT: 99, glow: 0, flare: 0, wetFx: 0, resultsT: 0, moved: 0, jumped: 0, attacked: 0, threw: 0, clock: 0 }); hero.reset(); if (slam) { slam.reset(); slam.st.tried = slam.st.told = 0; } if (things) things.reset(); if (monsters) monsters.reset(); /*[two]*/if (two) two.reset(); /*[/two]*/for (const g of frogs) { g.x = g.hx; g.y = g.hy; g.st = 0; } snap(); }
 
   // ---- picture ------------------------------------------------------------------------------------------------
   function draw() {
+    /*[two]*/if (two) return two.draw();/*[/two]*/
     const { camx, camy } = V, vw = R.vw, vh = R.vh, L = A.layers, X = x => x - camx, Y = y => y - camy, T = V.t, cx = camx + vw / 2, vis = (x, m = 50) => x > camx - m && x < camx + vw + m;
     const E = S.mode === 'end' ? S.modeT : 0, GE = !LV.arena ? E : S.gate ? S.t - S.gateT - .3 : 0;      // GE: how long the gate has been opening
     const BACK = ['far', 'hills', 'mid'], offs = BACK.map(k => R.off(k, camx, camy)), rows = [vh, vh, vh, vh]; for (let i = 2; i >= 0; i--) { const s = R.solidFrom(L[BACK[i]]) - offs[i][1]; rows[i] = offs[i][0] >= 0 && offs[i][0] + vw <= L[BACK[i]].w && offs[i][1] + vh <= L[BACK[i]].h ? Math.max(0, Math.min(rows[i + 1], s)) : rows[i + 1]; }      // rows[i]: below it layer i hides what is behind
@@ -217,6 +219,7 @@ function makeView(sim, R, A, SPR, emit) {
 
   // ---- lettering ----------------------------------------------------------------------------------------------
   function logo(cx, y, fade) {
+    /*[two]*/if (two) return two.logo(cx, y, fade);/*[/two]*/
     if (LV.world && !LV.one) { R.text(LV.name, cx, y + 8, CREAM, { center: true, fade }); const w = textW(LV.name); for (let i = -6; i < w + 6; i++) if (fade >= 1 || B8[i & 7] < fade) R.dot(cx - (w >> 1) + i, y + 21, 72 + ((i >> 2) + 40) % 16); return; }      // [world]
     const s1 = LV.one ? 'The Champion at the' : 'Down the', s2 = 'Moonlit River', w = textW(s2, LOGO, 1), x = Math.round(cx - w / 2), ok = (a, b) => fade >= 1 || B8[(b & 7) * 8 + (a & 7)] < fade;
     R.text(s1, x + 3, y, CREAM2, { fade }); const x1 = x + textW(s1) + 8; for (let i = 0; i < w - textW(s1) - 12; i++) if (ok(x1 + i, y + 5) && (i % 3 < 2)) R.dot(x1 + i, y + 5, 27);
@@ -228,7 +231,7 @@ function makeView(sim, R, A, SPR, emit) {
   function lettering(E) {
     const vw = R.vw, vh = R.vh, s = V.safe, w = wide();
     if (V.titleFade > 0) {
-      const cx = w ? Math.round(Math.max(vw * .5 + 34, 200)) : vw >> 1, y = Math.max(s.t + 6, w ? Math.round(vh * .26) : 8); logo(cx, y, V.titleFade);
+      const cx = w ? Math.round(Math.max(vw * .5 + 34, 200)) : vw >> 1, y = Math.max(s.t + 6, w ? Math.round(vh * /*[two]*/(LV.two ? .1 : /*[/two]*/.26/*[two]*/)/*[/two]*/) : 8); logo(cx, y, V.titleFade);
       if (!V.started && V.t % 1.6 < 1.15) R.text(V.touch ? 'Tap to begin' : 'Press any key', cx, w ? y + 52 : vh - 28, CREAM, { center: true });
     }
     if (V.hud > 0 && S.mode !== 'end' && S.petals.length) {
@@ -240,7 +243,7 @@ function makeView(sim, R, A, SPR, emit) {
       const k = Math.round(ease(V.zoneT * 1.1) * 22); for (const d of [-1, 1]) for (let i = 0; i < k; i++) { const xx = cx + d * ((tw >> 1) + 6 + i); if (B8[((y + 3) & 7) * 8 + (xx & 7)] < f * (1 - i / 30)) { R.dot(xx, y + 4, INK); R.dot(xx, y + 3, i === 0 ? CREAM : 26); } }
     }
     if (things) things.hints();                                // [world] how to lift, throw and set down
-    const keyed = V.started && !V.touch && !V.noHints && S.mode === 'play', asked = slam && V.started && slam.hint();
+    const keyed = V.started && !V.touch && !V.noHints && S.mode === 'play'/*[two]*/ && !(sim.thief && sim.thief.state.mode === 'open')/*[/two]*/, asked = slam && V.started && slam.hint();
     if (keyed && !asked) {               // small key hints over the hero, only until used
       const hx = Math.round(S.x) - V.camx, hy = Math.round(S.y) - V.camy - 52, key = (x, y, g) => { R.rect(x, y, 13, 12, INK); R.rect(x + 1, y + 1, 11, 9, 9); R.rect(x + 1, y + 1, 11, 1, 11); R.rect(x + 2, y + 2, 9, 7, 7); g.forEach((r, j) => [...r].forEach((c, i) => c === '#' && R.dot(x + 4 + i, y + 3 + j, CREAM))); };
       if (things && ((V.moved && !V.grabbed && S.grab.cand >= 0) || S.grab.at !== 'free')) ; else      // [world] things-view.js shows its own hint
@@ -250,6 +253,7 @@ function makeView(sim, R, A, SPR, emit) {
       else if (V.attacked && !V.threw && S.blade.at === 'hand') { const b = V.t % .8 < .4 ? 0 : 1; key(hx - 6, hy - b, ['#..#.', '#.#..', '##...', '#.#..', '#..#.']); }
     }
     V.button = null;
+    /*[two]*/if (two) V.button = two.results(); else/*[/two]*/
     if (V.resultsT > 0) {
       const u = ease(V.resultsT * 1.6), pw = 128, ph = LV.one ? 117 : 104, x = w ? Math.max(s.l + 8, Math.round(vw * .035)) : (vw - pw) >> 1, y = Math.round((w ? Math.max(s.t + 4, (vh - ph) * .3) : s.t + 6) + (1 - u) * 12), f = u, mx = x + (pw >> 1);
       R.rect(x + 2, y, pw - 4, ph, INK, f); R.rect(x, y + 2, pw, ph - 4, INK, f); R.rect(x + 2, y + 2, pw - 4, ph - 4, 21, f); R.rect(x + 3, y + 3, pw - 6, 1, 23, f); R.rect(x + 3, y + ph - 4, pw - 6, 1, 23, f); R.rect(x + 3, y + 3, 1, ph - 6, 23, f); R.rect(x + pw - 4, y + 3, 1, ph - 6, 23, f);
@@ -270,6 +274,7 @@ function makeView(sim, R, A, SPR, emit) {
   }
   /* how loud each part of the night is, seen from the camera */
   function ambience() {
+    /*[two]*/if (two) return two.ambience();/*[/two]*/
     if (LV.sound) return heard(LV.sound);      // [one]
     if (LV.world) { const f = (LV.falls || [])[0], x = V.camx + R.vw / 2, d = f ? (f.x0 + f.x1) / 2 - x : 999; return { fall: 1 / (1 + (d / 110) ** 2), pan: clamp(d / 160, -.7, .7), river: .7 * clamp(1 - Math.abs(LV.water_x - x) / 260, 0, 1), cave: 0, wind: .25, night: .9, lift: 0, press: f && S.x > f.x0 - 6 && S.x < f.x1 + 6 && S.y > f.y0 ? 1 : 0, lit: 1, end: 0 }; }      // [world]
     const cx = V.camx + R.vw / 2, m = cx * .35 + S.x * .65; let fall = 0, pan = 0; for (const [x, y, wd, a] of FALLS) { const d = Math.hypot((x - m) / wd, (y - S.y) * .4), g = a / (1 + (d / 60) ** 2); fall += g; pan += g * clamp((x - m) / 160, -1, 1); } pan = fall ? pan / fall : 0;
@@ -278,6 +283,6 @@ function makeView(sim, R, A, SPR, emit) {
   }
   V.lastX = S.x;
   function rebuilt() { V.parts.length = V.rings.length = 0; hero.reset(); if (slam) slam.reset(); things.rebuild(); V.flare = .5; say('Everything stands again'); snap(); }      // [world] after RESET
-  return { V, hero, slam, things, rebuilt, tick, advance, draw, start, reset, snap, ambience, say };
+  return { V, hero, slam, things, /*[two]*/two, /*[/two]*/rebuilt, tick, advance, draw, start, reset, snap, ambience, say };
 }
 if (typeof module !== 'undefined') module.exports = { makeView };

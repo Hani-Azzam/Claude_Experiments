@@ -1,0 +1,61 @@
+/* The test page for the people of level two (people.html): the first 2640 px of the real street, and everybody on it: first one by one, then together. Team people.
+   Behind them the painted layers of the city, if the page carries them (see requests-people.md), otherwise the stand-in. At the beginning the running thief robs the shopkeeper again and again: only a picture, he plays in the real level. */
+const PEOPLE_TEST = {
+  w: 2640, name: 'The people of the Greek City', title: ['Test page:', 'The people'], spawn: 46, goal: 9999,
+  zones: [['The beggar', 0, 500], ['The fire pot man', 500, 780], ['Two of them', 780, 1060], ['The fat pirate', 1060, 1440], ['Up on the boards', 1440, 1760], ['All together', 1760, 2130], ['The pirate and his men', 2130, 2640]],
+  ground: [[0, 244], [1400, 244], [1424, 226], [2640, 226]], water: [],
+  platforms: [[1530, 1660, 168, 'scaffold'], [2150, 2230, 178, 'scaffold']],
+  lamps: [30, 520, 800, 1066, 1450, 1770, 2120], things: [['jar', 262, 244, {}], ['jar', 560, 244, { v: 1 }], ['jar', 800, 244, {}], ['jar', 1090, 244, { v: 1 }], ['jar', 1480, 226, {}], ['jar', 1800, 226, { v: 1 }], ['jar', 2140, 226, {}]],
+  people: [['beggar', 330], ['poor', 440], ['potman', 660], ['beggar', 890], ['beggar', 925], ['pirate', 1270], ['potman', 1625, 168], ['beggar', 1580, 168], ['beggar', 1700], ['poor', 1832], ['beggar', 1910], ['potman', 2000], ['beggar', 1948], ['beggar', 2290], ['pirate', 2440], ['beggar', 2330], ['potman', 2520]]
+};
+function makePeopleTest(base) { const L = makePlace(base, PEOPLE_TEST); return Object.assign(L, { test: 1, data: PEOPLE_TEST, city: [], people: PEOPLE_TEST.people.map(([kind, x, y]) => ({ kind, x, y: y || L.line(x) })) }); }
+
+/* the picture of this page: city, lamps, boards, and the robbery */
+function makePeopleParade(sim, R, SPR, V, fx, A) {
+  const S = sim.S, LV = sim.LV, L = A.layers, city = !!L['city-street'], N = A.two.palette.names, c = (k, i) => 512 + N[k][0] + i, rect = (x, y, w, h, v) => R.rect(Math.round(x), Math.round(y), w, h, v), T = A.two.sheets.thief, { px, rr } = fx, st = { t: 0, said: 0, done: 0 }, MAN = { x: 300, face: -1, move: 'walk', i: 0, on: 0 };
+  /* ---- the live cloth of the thief's cap: work/level2/round4/thief/cap.js, two of them, one for running and one for standing ---- */
+  const SHADE = T && T.ramps.cap.map(i => 384 + i), LINE = T && 384 + T.colours.findIndex(q => q[0] === 23 && q[1] === 15 && q[2] === 28);
+  class Cloth {
+    constructor(V, x, y, back) { this.V = V; this.t = 0; this.p = []; for (let i = 0; i <= V.links; i++) this.p.push([x + back * i * V.link * .45, y + i * V.link * .85]); this.q = this.p.map(a => a.slice()); }
+    step(ax, ay, back, hx, hy, ground) {
+      const V = this.V, p = this.p, q = this.q, n = V.links, D = .015, l = V.link, keep = Math.max(0, 1 - V.drag * D); this.t += D; p[0][0] = ax; p[0][1] = ay;
+      for (let i = 1; i <= n; i++) { const a = p[i], b = p[i - 1]; let vx = a[0] - q[i][0]; const vy = a[1] - q[i][1]; q[i][0] = a[0]; q[i][1] = a[1]; const sp = Math.min(1, Math.hypot(vx, vy) / D / 110), dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1, w = V.wave * (.12 * (V.calm || 1) + sp) * (.35 + .65 * i / n) * Math.sin(this.t * V.beat - i * V.lag) * D * D; if ((a[0] - hx) * back < 2 && a[1] < hy + V.head) vx += back * 2600 * D * D; a[0] += vx * keep - dy / d * w; a[1] += vy * keep + V.weight * D * D + dx / d * w; }
+      const r = V.root; p[1][0] += (ax + back * r[0] * l - p[1][0]) * r[2]; p[1][1] += (ay + r[1] * l - p[1][1]) * r[2]; const z = (V.curl || 0) * back, cz = Math.cos(z), sz = Math.sin(z); for (let i = 2; i <= n; i++) { const a = p[i - 2], b = p[i - 1], e = p[i], dx = b[0] - a[0], dy = b[1] - a[1]; e[0] += (b[0] + dx * cz - dy * sz - e[0]) * V.bend; e[1] += (b[1] + dx * sz + dy * cz - e[1]) * V.bend; }
+      for (let k = 0; k < 6; k++) { for (let i = 1; i <= n; i++) { const a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, f = (d - l) / d; if (i === 1) { b[0] -= dx * f; b[1] -= dy * f; } else { a[0] += dx * f * .4; a[1] += dy * f * .4; b[0] -= dx * f * .6; b[1] -= dy * f * .6; } } for (let i = 2; i <= n; i++) { const b = p[i], dx = b[0] - hx, dy = b[1] - hy, d = Math.hypot(dx, dy) || 1; if (d < V.head) { b[0] += dx / d * (V.head - d) * .5; b[1] += dy / d * (V.head - d) * .5; } if (b[1] > ground - 1.5) b[1] = ground - 1.5; } }
+    }
+    draw(camx, camy) {
+      const V = this.V, P = this.p, n = P.length, C = []; for (let i = 0; i < n - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], e = P[i + 1], d = P[Math.min(n - 1, i + 2)]; for (let j = 0; j < 5; j++) { const t = j / 5, f = m => .5 * (2 * b[m] + (e[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * e[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * e[m] + d[m]) * t * t * t); C.push([f(0) - camx, f(1) - camy]); } } C.push([P[n - 1][0] - camx, P[n - 1][1] - camy]);
+      const M = C.length - 1, xs = C.map(a => a[0]), ys = C.map(a => a[1]), X0 = Math.trunc(Math.min(...xs)) - 7, Y0 = Math.trunc(Math.min(...ys)) - 7, W = Math.trunc(Math.max(...xs)) + 8 - X0, H = Math.trunc(Math.max(...ys)) + 8 - Y0, l = new Int8Array(W * H).fill(-1);
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let best = 1e9, s = 0, ex = 0, ey = 0; const u0 = X0 + x, v0 = Y0 + y; for (let i = 0; i < M; i++) { const ax = C[i][0], ay = C[i][1], dx = C[i + 1][0] - ax, dy = C[i + 1][1] - ay, q = dx * dx + dy * dy || 1e-9, u = Math.max(0, Math.min(1, ((u0 - ax) * dx + (v0 - ay) * dy) / q)), fxx = u0 - ax - dx * u, fy = v0 - ay - dy * u, d = fxx * fxx + fy * fy - i * 1e-6; if (d < best) { best = d; s = (i + u) / M; ex = fxx; ey = fy; } } const w = V.wide, u = s * (w.length - 1), k = Math.min(w.length - 2, Math.floor(u)), r = w[k] + (w[k + 1] - w[k]) * (u - k), d = Math.sqrt(Math.max(0, best)); if (d > r) continue; const nx = ex / r, ny = ey / r, z = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), q = -.6 * nx - .62 * ny + .5 * z + V.fold * Math.sin(s * V.folds * 6.2832 - this.t * V.beat * .5); l[y * W + x] = (q > -.42) + (q > .06) + (q > .62); }
+      const isCap = (x, y) => { if (x < 0 || y < 0 || x >= R.vw || y >= R.vh) return false; const v = R.fb[y * R.vw + x]; return v === SHADE[1] || v === SHADE[2] || v === SHADE[3]; }, put = [];
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (l[i] >= 0) put.push(X0 + x, Y0 + y, SHADE[l[i]]); else if ((l[i - W] >= 0 || l[i + W] >= 0 || l[i - 1] >= 0 || l[i + 1] >= 0) && !isCap(X0 + x, Y0 + y)) put.push(X0 + x, Y0 + y, LINE); } for (let i = 0; i < put.length; i += 3) R.dot(put[i], put[i + 1], put[i + 2]);
+    }
+  }
+  const caps = {}, still = new Set(T ? T.still : []); let capT = 0;
+  const sew = () => { const q = T.sew['thief_b_' + MAN.move], a = q[Math.min(q.length - 1, MAN.i)], f = MAN.face; return [MAN.x + a[0] * f, 244 + a[1], a[4] * f, MAN.x + a[2] * f, 244 + a[3]]; };
+  const show = (move, x, face, u) => { const n = 'thief_b_' + move, F = SPR[n].frames.length; MAN.move = move; MAN.x = x; MAN.face = face; MAN.i = u === undefined ? Math.floor(st.t * 1000 / SPR[n].ms) % F : Math.max(0, Math.min(F - 1, Math.floor(u * F))); MAN.on = 1; }, K = { move: 'sell', t: 0 };
+  /* one robbery after the other: he strolls up, grips, runs, mocks, runs out of the picture */
+  function robbery() {
+    const t = st.t; MAN.on = 1; if (t < 4) { show('walk', 262 - t * 21, -1); K.move = t > 1.6 ? 'proud' : 'sell'; } else if (t < 4.9) { show('steal', 178, -1, (t - 4) / .8); K.move = 'proud'; } else if (t < 5.1) { show('turn', 178, 1, (t - 4.9) / .2); K.move = 'gasp'; } else if (t < 6.1) { show(t < 5.6 ? 'run' : 'back', 178 + (t - 5.1) * 112, 1); K.move = 'gasp'; } else if (t < 7.9) { show(t < 7 ? 'mock' : 'laugh', 290, 1); K.move = t < 6.5 ? 'gasp' : 'shout'; } else if (t < 10.2) { show('run', 290 + (t - 7.9) * 128, 1); K.move = 'fish'; } else { MAN.on = 0; K.move = 'weep'; }
+  }
+  const at = [[4.35, 'steal'], [5, 'keepershout'], [6.2, 'mock'], [8, 'keepershout']];
+  function tick() {
+    st.said = Math.max(0, st.said - DT); if (!T || !V.started || S.x > 520) return; const was = st.t; st.t += DT; if (st.t > 14) { st.t = 0; caps.run = caps.rest = null; } robbery(); for (const [t, n] of at) if (was < t && st.t >= t && S.x < 420) fx.emit(n, { x: n === 'mock' ? 290 : 150, y: 220 }); if (/run|back/.test(MAN.move) && MAN.on && Math.floor(st.t * 8) !== Math.floor(was * 8)) fx.emit('thiefrun', { x: MAN.x, y: 244 });
+    if (!MAN.on) return; const a = sew(); if (!caps.run) { caps.run = new Cloth(T.cloth, a[0], a[1], a[2]); caps.rest = new Cloth(T.cloth_still, a[0], a[1], a[2]); st.was = a; } capT += DT; while (capT > .015) { capT -= .015; const k = .25, q = st.was; for (const i of [0, 1, 3, 4]) q[i] += (a[i] - q[i]) * (Math.abs(a[i] - q[i]) > 30 ? 1 : k + .2); q[2] = a[2]; for (const n of ['run', 'rest']) caps[n].step(q[0], q[1], q[2], q[3], q[4], 244); }
+  }
+  const see = (a, b, camx) => b > camx - 4 && a < camx + R.vw + 4;
+  return { tick, onEvent(e) { if (e.type === 'persondown' && !st.done && sim.people.all.every(p => p.kind === 'poor' || sim.people.beaten(p))) { st.done = 1; fx.say('All of them beaten!'); } if (e.type === 'persondown' && !st.done) return; }, reset() { st.t = 0; st.done = 0; caps.run = caps.rest = null; },
+    sky: city ? (camx, camy) => R.sky(L['city-sky'], Math.round(camx * .0725), camy) : undefined,
+    far: city ? (camx, camy) => { R.sky(L['city-sky'], Math.round(camx * .0725), camy); R.behind(L['city-far'], Math.round(camx * .25), camy, L['city-street'], camx, camy); R.behind(L['city-town'], Math.round(camx * .418), camy, L['city-street'], camx, camy); } : undefined,
+    back: city ? (camx, camy) => {
+      R.layer(L['city-street'], camx, camy);
+      LV.oneway.forEach((o, i) => { const w = o.y.length, y = o.y[0] - camy, x = o.x - camx; if (!see(o.x, o.x + w, camx) || S.gone[i] > .35) return; for (const q of [4, (w >> 1) - 2, w - 8]) { const h = sim.two.PLAY.line(o.x + q) - o.y[0]; rect(x + q - 1, y, 6, h, c('WOO', 0)); rect(x + q, y, 4, h, c('WOO', 4)); rect(x + q, y, 1, h, c('WOO', 6)); rect(x + q + 3, y, 1, h, c('WOO', 2)); } rect(x - 1, y - 1, w + 2, 8, c('WOO', 0)); rect(x, y, w, 6, c('WOO', 4)); rect(x, y, w, 1, c('WOO', 7)); rect(x, y + 1, w, 1, c('WOO', 6)); rect(x, y + 5, w, 1, c('WOO', 2)); for (let q = 12; q < w; q += 17) rect(x + q, y, 1, 6, c('WOO', 1)); });
+      LV.lanterns.forEach((l, i) => { if (!see(l.x - 9, l.x + 9, camx)) return; const x = l.x - camx, y = l.y - camy; for (const [a, b] of [[-6, -1], [5, -1], [0, 0]]) { for (let q = 0; q < 24; q++) { const X = Math.round(x + a * (1 - q / 24)); rect(X - 1, y - q, 3, 1, c('WOO', 1)); rect(X, y - q, 1, 1, c('GLD', a ? 3 : 5)); } } rect(x - 7, y - 30, 15, 6, c('WOO', 0)); rect(x - 6, y - 29, 13, 3, c('GLD', 5)); rect(x - 6, y - 29, 13, 1, c('GLD', 7)); rect(x - 4, y - 26, 9, 1, c('GLD', 3)); if (S.lit[i]) { const k = Math.floor(V.t * 11 + i * 3) % 4, h = [7, 9, 8, 10][k]; for (let q = 0; q < h; q++) { const w = Math.round((1 - q / h) * 3.4 + (q < 2 ? -1 : 0)), d = q > h * .6 ? [0, 1, 0, -1][k] : 0; rect(x - w + d, y - 30 - q, w * 2 + 1, 1, c('FIR', q < h * .3 ? 3 : q < h * .6 ? 2 : 1)); if (q < h * .45 && w > 1) rect(x - w + 1 + d, y - 30 - q, w * 2 - 1, 1, c('FIR', 3)); } } else rect(x - 1, y - 31, 3, 1, c('WOO', 2)); });
+    } : undefined,
+    below: city ? (camx, camy, y0, y1) => { const U = L['city-under'], w = R.vw; for (let y = y0; y < y1; y++) { const r = Math.min(U.h - 1, y - y0) * U.w; for (let x = 0; x < w; x++) { const v = U.px[r + x + camx]; R.fb[y * w + x] = v === 255 ? 20 : v; } } } : undefined,
+    behind(camx, camy) {
+      if (!T || !see(60, 620, camx)) return; const Y = 244 - camy, k = 'keeper_' + K.move, F = SPR[k]; R.put(MAN.x < 140 && MAN.on ? k + '_l' : k, 140 - camx, Y - 8, Math.floor(V.t * 1000 / F.ms), false); R.put(st.t > 4.4 ? 'keeper_stall_robbed' : 'keeper_stall', 140 - camx, Y, 0);
+      if (MAN.on && V.started && caps.run && !/^(mode)$/.test(MAN.move)) { const n = 'thief_b_' + MAN.move; R.put(MAN.face < 0 ? n + '_l' : n, MAN.x - camx, Y, MAN.i, MAN.face < 0); (still.has(n) ? caps.rest : caps.run).draw(camx, camy); }
+    } };
+}
+if (typeof module !== 'undefined') module.exports = { PEOPLE_TEST, makePeopleTest };
